@@ -56,7 +56,7 @@ def resolve(output):
     files = (elf, simulator, native_library(config),
              MEMSIM_BUILD / 'libstoragestacked_memsim.so')
     dump(output / 'environment.json', {
-        **describe(cache=simulator.parent/'CMakeCache.txt',bundled=STORAGE_ROOT/'third_party/systemc/src'),
+        **describe(cache=simulator.parent/'CMakeCache.txt',bundled=STORAGE_ROOT.parent/'common/third_party/systemc/src'),
         'storage': storage_version(),
         'files': [{'name': relative(path, output), 'bytes': path.stat().st_size} for path in files]})
     (output / 'build/simulator.path').write_text(relative(simulator, output) + '\n')

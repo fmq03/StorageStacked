@@ -5,7 +5,8 @@
     "vortex_StorageStacked/third_party/gem5/configs",
     "vortex_StorageStacked",
     "axi_StorageStacked/scripts",
-    "axi_StorageStacked/checks",
+    "integration/python",
+    "integration/checks",
     "common/verif"
   ],
   "stubPath": ".vscode/gem5-python-stubs",
@@ -35,7 +36,8 @@
         "vortex_StorageStacked/third_party/gem5/configs",
         "vortex_StorageStacked",
         "axi_StorageStacked/scripts",
-        "axi_StorageStacked/checks",
+    "integration/python",
+        "integration/checks",
         "common/verif"
       ]
     },
@@ -44,7 +46,8 @@
       "extraPaths": [
         "coralnpu_StorageStacked/coralnpu/runtime",
         "axi_StorageStacked/scripts",
-        "axi_StorageStacked/checks",
+    "integration/python",
+        "integration/checks",
         "common/verif"
       ]
     },
@@ -52,7 +55,8 @@
       "root": "axi_StorageStacked",
       "extraPaths": [
         "axi_StorageStacked/scripts",
-        "axi_StorageStacked/checks",
+    "integration/python",
+        "integration/checks",
         "common/verif"
       ]
     },

@@ -25,7 +25,7 @@ FUNC_TB   := $(TB_DIR)/tb_axi2flit.cpp
 PERF_TB   := $(TB_DIR)/tb_axi2flit_perf.cpp
 GOLDEN_TB := $(TB_DIR)/tb_golden_vectors.cpp
 
-HDRS := $(wildcard $(INC_DIR)/*.h) $(wildcard $(TB_DIR)/*.h)
+HDRS := $(wildcard $(INC_DIR)/*.h) $(wildcard ../../../common/interfaces/*.h) $(wildcard $(TB_DIR)/*.h)
 
 # 默认位宽。命令行可覆盖：make WIDTH=1024 run
 WIDTH  ?= 256

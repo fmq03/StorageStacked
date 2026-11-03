@@ -1,11 +1,11 @@
 {
   "extraPaths": [
     "third_party/gem5/runtime",
-    "../axi_StorageStacked/scripts",
+    "../integration/python",
     "third_party/gem5/src/python",
     "third_party/gem5/src",
     "third_party/gem5/configs",
-    "../axi_StorageStacked/checks",
+    "../integration/checks",
     "../common/verif"
   ],
   "stubPath": "../.vscode/gem5-python-stubs",
@@ -20,11 +20,11 @@
       "root": ".",
       "extraPaths": [
         "third_party/gem5/runtime",
-        "../axi_StorageStacked/scripts",
+        "../integration/python",
         "third_party/gem5/src/python",
         "third_party/gem5/src",
         "third_party/gem5/configs",
-        "../axi_StorageStacked/checks",
+        "../integration/checks",
         "../common/verif"
       ]
     }

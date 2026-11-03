@@ -16,7 +16,8 @@ case "$action" in
 esac
 if [[ $action == verilator ]]; then HIF2MC_VERILATOR_DEMO=ON; fi
 cmake -S "$entry" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-    -DCMAKE_CXX_COMPILER="$CXX" -DHIF2MC_VERILATOR_DEMO="${HIF2MC_VERILATOR_DEMO:-OFF}"
+    -DCMAKE_CXX_COMPILER="$CXX" -DHIF2MC_VERILATOR_DEMO="${HIF2MC_VERILATOR_DEMO:-OFF}" \
+    -DHIF2MC_SANITIZE="${HIF2MC_SANITIZE:-OFF}"
 cmake --build "$build" --parallel "${BUILD_JOBS:-4}"
 case "$action" in
     test) ctest --test-dir "$build" -R '^hif2mc_' --output-on-failure "$@" ;;

@@ -14,7 +14,7 @@ from result_layout import artifact, organize
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = Path(os.environ.get('STORAGE_BUILD_DIR', ROOT/'build')).resolve()
-STORAGE_PATHS = load(ROOT)
+STORAGE_PATHS = load()
 DEFAULTS = dict(base=0x90000000, size=0x30000000, planes=2, replay=False,
                 standard='hbm4', slots=8, channels=2, scale=1, queue=4,
                 response_hold=0, period_fs=2000000, max_ticks=200000000000,
@@ -141,7 +141,7 @@ def run_case(request, output):
                 subprocess.run(list(map(str, command)), stdout=stream, stderr=subprocess.STDOUT, check=True)
         invoke([BUILD / 'axi_storage', output / 'input.json', output])
         responses = verify_responses(request, output)
-        dump('environment.json', describe(cache=BUILD/'CMakeCache.txt', bundled=ROOT/'third_party/systemc/src'))
+        dump('environment.json', describe(cache=BUILD/'CMakeCache.txt', bundled=STORAGE_PATHS['systemc_source']/'src'))
         if request['config'].get('trace_level','full') != 'full':
             result = dict(passed=False, link_verified=False, trace_level='light',
                           data_verified=True, transactions=len(responses),
@@ -156,7 +156,7 @@ def run_case(request, output):
         wave, _, _ = audit(output, output / 'wave_audit')
         core = json.loads((output / 'memsim_core.json').read_text())
         assert core['passed'] and core['command_errors'] == core['dfi_errors'] == 0
-        result = dict(passed=True, version=(ROOT / 'VERSION').read_text().strip(),
+        result = dict(passed=True, version=(Path(__file__).resolve().parents[2] / 'integration/VERSION').read_text().strip(),
                       transactions=len(responses), end_tick_fs=responses[-1]['end_tick_fs'],
                       checks=['returned bytes', 'response IDs/status', 'AXI five channels',
                               'VCD/CSV agreement', 'AXI/Flit bytes', 'online memory/DRAM/DFI'], wave=wave)

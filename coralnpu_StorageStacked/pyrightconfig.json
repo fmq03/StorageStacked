@@ -1,8 +1,8 @@
 {
   "extraPaths": [
     "coralnpu/runtime",
-    "../axi_StorageStacked/scripts",
-    "../axi_StorageStacked/checks",
+    "../integration/python",
+    "../integration/checks",
     "../common/verif"
   ],
   "stubPath": "../.vscode/gem5-python-stubs",
@@ -17,8 +17,8 @@
       "root": ".",
       "extraPaths": [
         "coralnpu/runtime",
-        "../axi_StorageStacked/scripts",
-        "../axi_StorageStacked/checks",
+        "../integration/python",
+        "../integration/checks",
         "../common/verif"
       ]
     }

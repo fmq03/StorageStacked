@@ -26,7 +26,7 @@ def dump(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False)+'\n')
 
 import runpy
-_STORAGE = runpy.run_path(str(STORAGE_ROOT/'scripts/storage_manifest.py'))['load'](STORAGE_ROOT)
+_STORAGE = runpy.run_path(str(STORAGE_ROOT/'python/storage_manifest.py'))['load'](STORAGE_ROOT)
 STORAGE_SOURCE = _STORAGE['storage_source']
 STORAGE_MEMSIM_SOURCE = _STORAGE['memsim_source']
 STORAGE_MEMSIM_ONLINE_CHECK = _STORAGE['memsim_online_check']

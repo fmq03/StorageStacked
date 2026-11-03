@@ -25,4 +25,4 @@ unset ss_tool_path
 export TMPDIR="${TMPDIR:-$SS_DEPS_ROOT/tmp}" XDG_CACHE_HOME="$SS_DEPS_ROOT/cache" CCACHE_TEMPDIR="$SS_DEPS_ROOT/tmp/ccache"
 export CPATH="$SS_PREFIX/include" LIBRARY_PATH="$SS_PREFIX/lib"
 export LD_LIBRARY_PATH="$MEMSIM_BUILD:$SS_DEPS_ROOT/xpu-native/lib:$SS_PREFIX/lib"
-export PYTHONPATH="$SS_ROOT/coralnpu/runtime:$("$AXI_PYTHON" "$STORAGE_STACK_ROOT/scripts/storage_manifest.py" --pythonpath)"
+export PYTHONPATH="$SS_ROOT/coralnpu/runtime:$("$AXI_PYTHON" "$STORAGE_STACK_ROOT/python/storage_manifest.py" --pythonpath)"

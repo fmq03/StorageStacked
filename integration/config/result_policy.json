@@ -1,0 +1,25 @@
+{
+  "config_names": [
+    "input.json",
+    "resolved.json",
+    "config.json",
+    "ucie_config.json",
+    "memsim_config.json",
+    "environment.json"
+  ],
+  "trace_layers": [
+    "axi",
+    "flit",
+    "ucie",
+    "memsim"
+  ],
+  "view_names": [
+    "trace_flits_data",
+    "trace_paths_data",
+    "memsim_data",
+    "view_store.js"
+  ],
+  "check_names": [
+    "wave_audit"
+  ]
+}

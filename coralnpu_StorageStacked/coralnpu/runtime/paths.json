@@ -1,4 +1,4 @@
 {
-  "storage": "../axi_StorageStacked",
+  "storage": "../integration",
   "jobs": 12
 }

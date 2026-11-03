@@ -1,15 +1,15 @@
 # Cross-component tests use the source/include manifest selected by the caller.
 .DEFAULT_GOAL := full-link-all
 STORAGE_ROOT := $(abspath ../..)
-AXI2FLIT_SOURCE := $(shell python3 "$(STORAGE_ROOT)/scripts/storage_manifest.py" --field axi2flit_source)
-PROTOCOL_INCLUDE := $(shell python3 "$(STORAGE_ROOT)/scripts/storage_manifest.py" --field protocol_include)
-MANIFEST_INCLUDES := $(shell python3 "$(STORAGE_ROOT)/scripts/storage_manifest.py" --include-flags)
+AXI2FLIT_SOURCE := $(shell python3 "$(STORAGE_ROOT)/python/storage_manifest.py" --field axi2flit_source)
+PROTOCOL_INCLUDE := $(shell python3 "$(STORAGE_ROOT)/python/storage_manifest.py" --field protocol_include)
+MANIFEST_INCLUDES := $(shell python3 "$(STORAGE_ROOT)/python/storage_manifest.py" --include-flags)
 SYSTEMC_HOME ?= $(HOME)/.local/systemc-2.3.4-cxx17
 SYSTEMC_CXX_STANDARD ?= 17
 CXX ?= g++
 CXXFLAGS := -std=c++$(SYSTEMC_CXX_STANDARD) -Wall -g -I$(SYSTEMC_HOME)/include $(EXTRA_CXXFLAGS)
 LDFLAGS := -L$(SYSTEMC_HOME)/lib -L$(SYSTEMC_HOME)/lib64 -lsystemc -lpthread -Wl,-rpath,$(SYSTEMC_HOME)/lib -Wl,-rpath,$(SYSTEMC_HOME)/lib64
-DUT_SRCS := $(shell python3 "$(STORAGE_ROOT)/scripts/storage_manifest.py" --sources axi2flit)
+DUT_SRCS := $(shell python3 "$(STORAGE_ROOT)/python/storage_manifest.py" --sources axi2flit)
 HDRS := $(wildcard $(AXI2FLIT_SOURCE)/systemc/include/*.h)
 TB_DIR := .
 SIM_DIR := sim
@@ -23,12 +23,12 @@ preflight: adapter ucie-unit config-check full-link-all full-link-negative
 
 # 链路模型与协议头位置来自 storage_manifest.json。
 AXI2FLIT_SYSTEMC_DIR := $(AXI2FLIT_SOURCE)/systemc
-UCIE_DIR := $(shell python3 "$(STORAGE_ROOT)/scripts/storage_manifest.py" --field ucie_source)
-ADAPTER_FLAGS := $(MANIFEST_INCLUDES)
+UCIE_DIR := $(shell python3 "$(STORAGE_ROOT)/python/storage_manifest.py" --field ucie_source)
+ADAPTER_FLAGS := $(MANIFEST_INCLUDES) -I$(STORAGE_ROOT)/tests/support
 FULL_LINK_ARGS ?=
 FULL_LINK_TARGET := $(SIM_DIR)/full_link_$(WIDTH)
 .PHONY: full-link full-link-all full-link-negative full-link-wave
-$(FULL_LINK_TARGET) $(SIM_DIR)/full_link_negative_$(WIDTH): $(DUT_SRCS) $(TB_DIR)/tb_full_link.cpp $(HDRS) $(wildcard $(STORAGE_ROOT)/storage_axi/link/*.h) $(wildcard $(UCIE_DIR)/src/*.h) FORCE | $(SIM_DIR)
+$(FULL_LINK_TARGET) $(SIM_DIR)/full_link_negative_$(WIDTH): $(DUT_SRCS) $(TB_DIR)/tb_full_link.cpp $(HDRS) $(wildcard $(STORAGE_ROOT)/src/adapters/*/*.h) $(wildcard $(STORAGE_ROOT)/tests/support/*.h) $(wildcard $(UCIE_DIR)/src/*.h) FORCE | $(SIM_DIR)
 	$(CXX) $(CXXFLAGS) $(ADAPTER_FLAGS) -DAXI_DATA_WIDTH_CFG=$(WIDTH) $(DUT_SRCS) $(TB_DIR)/tb_full_link.cpp -o $@ $(LDFLAGS)
 
 full-link: reference-check $(FULL_LINK_TARGET)

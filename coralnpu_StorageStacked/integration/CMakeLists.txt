@@ -14,16 +14,15 @@ get_filename_component(STORAGE_ROOT "${PROJECT_ROOT}/${STORAGE_PATH}" ABSOLUTE)
 add_compile_definitions(AOU_LINK_LANES=${LINK_LANES} AOU_LINK_RATE_GTPS=${LINK_RATE_GTPS}
   # 继续定义每符号位数与周转时间（ns），完成链路编译参数列表。
   AOU_LINK_BITS_PER_SYMBOL=${LINK_BITS_PER_SYMBOL} AOU_LINK_TAT_NS=${LINK_TAT_NS})
-# 强制关闭共享存储工程的命令行工具，仅构建集成需要的库。
-set(STORAGE_BUILD_CLI OFF CACHE BOOL "" FORCE)
 # 指定本项目缓存中的在线 MEMSIM 动态库，覆盖同名缓存配置。
 set(STORAGE_MEMSIM_LIBRARY "${PROJECT_ROOT}/coralnpu/.cache/build/memsim/libstoragestacked_memsim.so" CACHE FILEPATH "" FORCE)
 # 将共享存储工程加入构建，其生成文件放在 storage 子构建目录。
 add_subdirectory("${STORAGE_ROOT}" storage)
 # 用入口、AXI 主端和连接模块三个源文件生成 coralnpu_sim。
 add_executable(coralnpu_sim main.cc axi_master.cc storage.cc)
+find_path(CORAL_BOOST_INCLUDE boost/property_tree/json_parser.hpp HINTS "$ENV{SS_TOOLCHAIN_PREFIX}/include" "$ENV{SS_PREFIX}/include" REQUIRED)
 # 为运行器添加当前目录和 CoralNPU 原生设备接口的头文件搜索路径。
-target_include_directories(coralnpu_sim PRIVATE . "${PROJECT_ROOT}/coralnpu/native")
+target_include_directories(coralnpu_sim PRIVATE . "${PROJECT_ROOT}/coralnpu/native" "${CORAL_BOOST_INCLUDE}")
 # 将共享 AXI 存储目标链接到运行器；PRIVATE 表示依赖不向下游传播。
 target_link_libraries(coralnpu_sim PRIVATE StorageStacked::axi
   # 继续链接外部传入的 NPU 原生模型库，完成链接依赖列表。

@@ -13,7 +13,7 @@ source "$repo/common/toolchain/env.sh"
 case "$action" in
     rtl-lint|rtl-test|rtl-model-src|rtl-model-lib|rtl-memsim-test|mem-sim|vendor|build/tb_backend_selftest|build/tb_socket_loopback) ;;
     *)
-        export SYSTEMC_HOME=${SYSTEMC_HOME:-$("$storage/run.sh" systemc-prefix)}
+        export SYSTEMC_HOME=${SYSTEMC_HOME:-$(bash "$repo/common/toolchain/systemc-prefix.sh")}
         export SYSTEMC_CXX_STANDARD=${SYSTEMC_CXX_STANDARD:-${STORAGE_CXX_STANDARD:-17}}
         ;;
 esac

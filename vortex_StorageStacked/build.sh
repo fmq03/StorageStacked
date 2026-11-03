@@ -10,7 +10,7 @@ while [[ $# -gt 0 ]]; do
             shift 2 ;;
         --test) test=1; shift ;;
         -h|--help)
-            echo '用法：./build.sh [--storage ../axi_StorageStacked] [--jobs 12] [--test]'
+            echo '用法：./build.sh [--storage ../integration] [--jobs 12] [--test]'
             echo '安装内部工具、构建 gem5/Vortex/存储平台和两个示例；随后在 user/ 执行 ./run.sh smoke 或 ./run.sh llm。'
             exit 0 ;;
         *) echo "未知参数：$1" >&2; exit 2 ;;
@@ -22,7 +22,7 @@ from pathlib import Path
 p=Path('third_party/gem5/runtime/paths.json');c=json.loads(p.read_text())
 if sys.argv[1]:
     if Path(sys.argv[1]).is_absolute():raise SystemExit('--storage 必须是相对于仓库根目录的路径')
-    if not (Path(sys.argv[1])/'storage_axi/storage_config.hh').is_file():raise SystemExit('找不到公共 AXI 存储项目')
+    if not (Path(sys.argv[1])/'include/storage_axi/storage_config.hh').is_file():raise SystemExit('找不到公共 AXI 存储项目')
     c['storage']=sys.argv[1]
 if sys.argv[2]:
     n=int(sys.argv[2])

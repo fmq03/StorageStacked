@@ -2,7 +2,7 @@ Import('*')
 import os
 import runpy
 storage_root = os.path.dirname(Dir('.').srcnode().abspath)
-manifest = runpy.run_path(os.path.join(storage_root, 'scripts', 'storage_manifest.py'))['load'](storage_root)
+manifest = runpy.run_path(os.path.join(storage_root, 'python', 'storage_manifest.py'))['load'](storage_root)
 link_defines = runpy.run_path(str(manifest['link_options']))['definitions']()
 env.Append(CPPPATH=[Dir('#/src/systemc/ext'), *map(str, manifest['include_dirs'])])
 # Give external source directories a build variant, so objects stay in gem5's cache.

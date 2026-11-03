@@ -1,9 +1,12 @@
 # Cross-component Bridge simulation. Source paths come from the storage manifest.
 .DEFAULT_GOAL := all
 STORAGE_ROOT ?= $(abspath ../..)
-MANIFEST := $(STORAGE_ROOT)/scripts/storage_manifest.py
+MANIFEST := $(STORAGE_ROOT)/python/storage_manifest.py
 BRIDGE_ROOT := $(shell python3 "$(MANIFEST)" --field bridge_source)
 MANIFEST_INCLUDES := $(shell python3 "$(MANIFEST)" --include-flags)
+BACKEND_DIR := $(shell python3 "$(MANIFEST)" --field bridge_adapter)
+RTL_ADAPTER_DIR := $(shell python3 "$(MANIFEST)" --field rtl_adapter)
+SUPPORT_DIR := $(shell python3 "$(MANIFEST)" --field test_support)/bridge
 MEM_SIM_DIR ?= $(shell python3 "$(MANIFEST)" --field memsim_source)
 MEM_SIM_BUILD ?= build/mem_sim
 SYSTEMC_HOME ?= /usr
@@ -14,7 +17,7 @@ AXI_DATA_WIDTH_CFG ?= 512
 CXX ?= g++
 BUILD_JOBS ?= 4
 MEM_INC := $(MEM_SIM_DIR)/include
-INCLUDES := -I$(SYSTEMC_HOME)/include -Iinclude -Isrc $(MANIFEST_INCLUDES) -DAXI_DATA_WIDTH_CFG=$(AXI_DATA_WIDTH_CFG)
+INCLUDES := -I$(SYSTEMC_HOME)/include -I$(BACKEND_DIR) -I$(RTL_ADAPTER_DIR) -I$(SUPPORT_DIR) $(MANIFEST_INCLUDES) -DAXI_DATA_WIDTH_CFG=$(AXI_DATA_WIDTH_CFG)
 CXXFLAGS ?= -std=$(SYSTEMC_STD) -O2 -g -Wall -Wextra $(INCLUDES)
 MEM_SIM_LIB := $(MEM_SIM_BUILD)/libhbm_sim_core.a
 LDFLAGS := -L$(SYSTEMC_HOME)/lib -L$(SYSTEMC_HOME)/lib64 -lsystemc -lpthread -Wl,-rpath,$(SYSTEMC_HOME)/lib -Wl,-rpath,$(SYSTEMC_HOME)/lib64
@@ -72,31 +75,31 @@ $(BUILD)/tb_vendor_smoke: tb/tb_vendor_smoke.cpp $(BRIDGE_SRCS) | check-vendor
 # P0b：后端自证。不碰 SystemC，因此可以用与 mem_sim 一致的 C++20 编译。
 MEM_CXXFLAGS := -std=$(MEM_CXXSTD) -O2 -g -Wall -Wextra \
                 $(filter-out -I$(SYSTEMC_HOME)/include,$(INCLUDES)) \
-                -Iinclude -I$(MEM_INC)
+                -I$(BACKEND_DIR) -I$(MEM_INC)
 
-$(BUILD)/tb_backend_selftest: tb/tb_backend_selftest.cpp src/mem_backend.cpp $(MEM_SIM_LIB) | check-vendor
+$(BUILD)/tb_backend_selftest: tb/tb_backend_selftest.cpp $(BACKEND_DIR)/mem_backend.cpp $(MEM_SIM_LIB) | check-vendor
 	@mkdir -p $(BUILD)
-	$(CXX) $(MEM_CXXFLAGS) tb/tb_backend_selftest.cpp src/mem_backend.cpp -o $@ $(MEM_SIM_LIB)
+	$(CXX) $(MEM_CXXFLAGS) tb/tb_backend_selftest.cpp $(BACKEND_DIR)/mem_backend.cpp -o $@ $(MEM_SIM_LIB)
 
 # mem_backend.cpp 单独以 C++20 编成 .o：它是唯一包含 mem_sim 头的 TU，而
 # mem_sim 上游要求 C++20。SystemC 侧（tb 与 mem_sim_backend.cpp）必须是
 # C++17，两边在链接期汇合——mem_backend.h 只暴露 C++17 干净的接口。
-$(BUILD)/mem_backend.o: src/mem_backend.cpp include/mem_backend.h | check-vendor
+$(BUILD)/mem_backend.o: $(BACKEND_DIR)/mem_backend.cpp $(BACKEND_DIR)/mem_backend.h | check-vendor
 	@mkdir -p $(BUILD)
-	$(CXX) $(MEM_CXXFLAGS) -c src/mem_backend.cpp -o $@
+	$(CXX) $(MEM_CXXFLAGS) -c $(BACKEND_DIR)/mem_backend.cpp -o $@
 
-$(BUILD)/tb_mem_sim_backend: tb/tb_mem_sim_backend.cpp src/mem_sim_backend.cpp \
+$(BUILD)/tb_mem_sim_backend: tb/tb_mem_sim_backend.cpp $(SUPPORT_DIR)/mem_sim_backend.cpp \
                              $(BUILD)/mem_backend.o $(MEM_SIM_LIB) | check-vendor
 	@mkdir -p $(BUILD)
-	$(CXX) $(CXXFLAGS) tb/tb_mem_sim_backend.cpp src/mem_sim_backend.cpp \
+	$(CXX) $(CXXFLAGS) tb/tb_mem_sim_backend.cpp $(SUPPORT_DIR)/mem_sim_backend.cpp \
 	    $(BUILD)/mem_backend.o -o $@ $(LDFLAGS_MEM)
 
 # P3a：gem5 在线事务协议回环。纯 C++，不碰 SystemC，也不碰 gem5 本体。
-$(BUILD)/tb_socket_loopback: tb/tb_socket_loopback.cpp src/gem5_axi_socket.cpp \
-                             src/gem5_axi_socket.h | check-vendor
+$(BUILD)/tb_socket_loopback: tb/tb_socket_loopback.cpp $(SUPPORT_DIR)/gem5_axi_socket.cpp \
+                             $(SUPPORT_DIR)/gem5_axi_socket.h | check-vendor
 	@mkdir -p $(BUILD)
-	$(CXX) -std=c++17 -O2 -g -Wall -Wextra -pthread -Isrc \
-	    tb/tb_socket_loopback.cpp src/gem5_axi_socket.cpp -o $@
+	$(CXX) -std=c++17 -O2 -g -Wall -Wextra -pthread -I$(SUPPORT_DIR) \
+	    tb/tb_socket_loopback.cpp $(SUPPORT_DIR)/gem5_axi_socket.cpp -o $@
 
 # P2：把上游 tb_full_link 的后端换成 MemSimBackend，用它那套已验证的
 # scoreboard 与 12 个用例来检验 Bridge。
@@ -105,12 +108,12 @@ FULL_LINK  := $(BUILD)/full_link_$(AXI_DATA_WIDTH_CFG)
 FULL_LINK_ARGS ?=
 FULL_LINK_TARGETS := $(foreach w,256 512 1024,$(BUILD)/full_link_$(w))
 
-$(BUILD)/full_link_%: tb/tb_full_link.cpp src/mem_sim_backend.cpp \
+$(BUILD)/full_link_%: tb/tb_full_link.cpp $(SUPPORT_DIR)/mem_sim_backend.cpp \
                       $(BRIDGE_SRCS) $(BUILD)/mem_backend.o $(MEM_SIM_LIB) | check-vendor
 	@mkdir -p $(BUILD) $(SIM_DIR)
 	$(CXX) $(filter-out -DAXI_DATA_WIDTH_CFG=%,$(CXXFLAGS)) \
 	    -DAXI_DATA_WIDTH_CFG=$* tb/tb_full_link.cpp \
-	    src/mem_sim_backend.cpp $(BRIDGE_SRCS) $(BUILD)/mem_backend.o \
+	    $(SUPPORT_DIR)/mem_sim_backend.cpp $(BRIDGE_SRCS) $(BUILD)/mem_backend.o \
 	    -o $@ $(LDFLAGS_MEM)
 
 full-link: $(FULL_LINK)
@@ -133,16 +136,16 @@ full-link-all:
 
 # P3b：gem5 → Bridge → mem_sim 完整链路。需要 gem5 已构建、并由外部先起
 # CommMonitor 的监听 socket；见 scripts/run_gem5_chain.sh。
-$(BUILD)/tb_gem5_full_chain: tb/tb_gem5_full_chain.cpp src/mem_sim_backend.cpp \
-                             src/gem5_axi_agent.cpp src/gem5_axi_socket.cpp \
+$(BUILD)/tb_gem5_full_chain: tb/tb_gem5_full_chain.cpp $(SUPPORT_DIR)/mem_sim_backend.cpp \
+                             $(SUPPORT_DIR)/gem5_axi_agent.cpp $(SUPPORT_DIR)/gem5_axi_socket.cpp \
                              $(BRIDGE_SRCS) $(BUILD)/mem_backend.o $(MEM_SIM_LIB) | check-vendor
 	@mkdir -p $(BUILD)
-	$(CXX) $(CXXFLAGS) tb/tb_gem5_full_chain.cpp src/mem_sim_backend.cpp \
-	    src/gem5_axi_agent.cpp src/gem5_axi_socket.cpp $(BRIDGE_SRCS) \
+	$(CXX) $(CXXFLAGS) tb/tb_gem5_full_chain.cpp $(SUPPORT_DIR)/mem_sim_backend.cpp \
+	    $(SUPPORT_DIR)/gem5_axi_agent.cpp $(SUPPORT_DIR)/gem5_axi_socket.cpp $(BRIDGE_SRCS) \
 	    $(BUILD)/mem_backend.o -o $@ $(LDFLAGS_MEM)
 
 # mock gem5：在真 gem5 接入前驱动整条链路，自带字节级参考模型。
-$(BUILD)/mock_gem5_server: tools/mock_gem5_server.cpp | check-vendor
+$(BUILD)/mock_gem5_server: $(SUPPORT_DIR)/mock_gem5_server.cpp | check-vendor
 	@mkdir -p $(BUILD)
 	$(CXX) -std=c++17 -O2 -g -Wall -Wextra $< -o $@
 
@@ -154,10 +157,10 @@ include $(BRIDGE_ROOT)/rtl.mk
 rtl-memsim-test: rtl-lint $(MEM_SIM_LIB)
 	$(VERILATOR) --cc --exe --build -j $(RTL_BUILD_JOBS) -MAKEFLAGS "CXX=$(CXX) LINK=$(CXX)" --timing $(RTL_WARN) \
 		--top-module storage_bridge_top --Mdir $(BUILD)/obj_rtl_memsim \
-		-CFLAGS "-std=c++20 -O2 -I$(abspath include) -I$(abspath $(MEM_INC))" \
+		-CFLAGS "-std=c++20 -O2 -I$(abspath $(BACKEND_DIR)) -I$(abspath $(MEM_INC))" \
 		-LDFLAGS "-fuse-ld=bfd $(abspath $(MEM_SIM_LIB))" \
-		$(RTL_TOP_SRCS) tests/tb_storage_bridge_memsim.cpp \
-		src/mem_backend.cpp
+		$(RTL_TOP_SRCS) ../bridge_memsim/tb_storage_bridge_memsim.cpp \
+		$(BACKEND_DIR)/mem_backend.cpp
 	./$(BUILD)/obj_rtl_memsim/Vstorage_bridge_top
 
 # P6：用与 C++ Target 相同的 12 项 AXI/UCIe 测试驱动 RTL Bridge。Verilator
@@ -171,12 +174,12 @@ rtl-full-link: rtl-lint $(BUILD)/mem_backend.o $(MEM_SIM_LIB) | check-vendor
 	$(VERILATOR) --cc --exe --build -j $(RTL_BUILD_JOBS) -MAKEFLAGS "CXX=$(CXX) LINK=$(CXX)" --timing $(RTL_WARN) \
 		--top-module storage_bridge_top --Mdir $(RTL_FULL_LINK_OBJ) \
 		-CFLAGS "-std=$(SYSTEMC_STD) -O2 -DRTL_BRIDGE -DAXI_DATA_WIDTH_CFG=256 \
-		-I$(abspath include) -I$(abspath src) $(MANIFEST_INCLUDES) \
+		-I$(abspath $(BACKEND_DIR)) -I$(abspath $(SUPPORT_DIR)) -I$(abspath $(RTL_ADAPTER_DIR)) $(MANIFEST_INCLUDES) \
 		-I$(abspath $(SYSTEMC_HOME)/include)" \
 		-LDFLAGS "-fuse-ld=bfd $(abspath $(BUILD)/mem_backend.o) \
 		$(abspath $(MEM_SIM_LIB)) -L$(abspath $(SYSTEMC_HOME)/lib) -L$(abspath $(SYSTEMC_HOME)/lib64) \
 		-lsystemc -lpthread -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib) -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib64)" \
-		$(RTL_TOP_SRCS) tb/tb_full_link.cpp src/rtl_bridge_systemc.cpp \
+		$(RTL_TOP_SRCS) tb/tb_full_link.cpp $(RTL_ADAPTER_DIR)/rtl_bridge_systemc.cpp \
 		$(BRIDGE_SRCS)
 	./$(RTL_FULL_LINK_BIN) $(RTL_FULL_LINK_ARGS)
 
@@ -189,21 +192,21 @@ RTL_GEM5_OBJ := $(BUILD)/obj_rtl_gem5_chain
 RTL_GEM5_BIN := $(RTL_GEM5_OBJ)/Vstorage_bridge_top
 
 $(RTL_GEM5_BIN): $(RTL_TOP_SRCS) tb/tb_gem5_full_chain.cpp \
-		src/rtl_bridge_systemc.cpp src/rtl_bridge_systemc.h \
-		src/gem5_axi_agent.cpp src/gem5_axi_agent.h \
-		src/gem5_axi_socket.cpp src/gem5_axi_socket.h \
+		$(RTL_ADAPTER_DIR)/rtl_bridge_systemc.cpp $(RTL_ADAPTER_DIR)/rtl_bridge_systemc.h \
+		$(SUPPORT_DIR)/gem5_axi_agent.cpp $(SUPPORT_DIR)/gem5_axi_agent.h \
+		$(SUPPORT_DIR)/gem5_axi_socket.cpp $(SUPPORT_DIR)/gem5_axi_socket.h \
 		$(BRIDGE_SRCS) $(BUILD)/mem_backend.o $(MEM_SIM_LIB) | check-vendor
 	@mkdir -p $(BUILD) $(SIM_DIR)
 	$(VERILATOR) --cc --exe --build -j $(RTL_BUILD_JOBS) -MAKEFLAGS "CXX=$(CXX) LINK=$(CXX)" --timing $(RTL_WARN) \
 		--top-module storage_bridge_top --Mdir $(RTL_GEM5_OBJ) \
 		-CFLAGS "-std=$(SYSTEMC_STD) -O2 -DRTL_BRIDGE -DAXI_DATA_WIDTH_CFG=256 \
-		-I$(abspath include) -I$(abspath src) $(MANIFEST_INCLUDES) \
+		-I$(abspath $(BACKEND_DIR)) -I$(abspath $(SUPPORT_DIR)) -I$(abspath $(RTL_ADAPTER_DIR)) $(MANIFEST_INCLUDES) \
 		-I$(abspath $(SYSTEMC_HOME)/include)" \
 		-LDFLAGS "-fuse-ld=bfd $(abspath $(BUILD)/mem_backend.o) \
 		$(abspath $(MEM_SIM_LIB)) -L$(abspath $(SYSTEMC_HOME)/lib) -L$(abspath $(SYSTEMC_HOME)/lib64) \
 		-lsystemc -lpthread -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib) -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib64)" \
-		$(RTL_TOP_SRCS) tb/tb_gem5_full_chain.cpp src/rtl_bridge_systemc.cpp \
-		src/gem5_axi_agent.cpp src/gem5_axi_socket.cpp $(BRIDGE_SRCS)
+		$(RTL_TOP_SRCS) tb/tb_gem5_full_chain.cpp $(RTL_ADAPTER_DIR)/rtl_bridge_systemc.cpp \
+		$(SUPPORT_DIR)/gem5_axi_agent.cpp $(SUPPORT_DIR)/gem5_axi_socket.cpp $(BRIDGE_SRCS)
 
 rtl-gem5-full-chain: rtl-lint $(RTL_GEM5_BIN)
 

@@ -21,12 +21,12 @@ export HET_PROJECT_ROOT="$SS_ROOT/third_party/gem5/src"
 export DEVICE_HOME="$SS_ROOT/third_party/vortex"
 export DEVICE_BUILD="$SS_ROOT/third_party/.cache/build/vortex"
 export STORAGE_STACK_ROOT=$("$SS_PREFIX/bin/python" -c 'import sys; sys.path.insert(0,sys.argv[1]); from paths import STORAGE_ROOT; print(STORAGE_ROOT)' "$SS_ROOT/third_party/gem5/runtime")
-if [[ ! -f "$STORAGE_STACK_ROOT/storage_axi/storage_config.hh" ]]; then
+if [[ ! -f "$STORAGE_STACK_ROOT/include/storage_axi/storage_config.hh" ]]; then
     echo "缺少独立存储项目：请执行 build.sh --storage 配置相对路径" >&2
     return 1
 fi
 export STORAGE_STACK_ROOT=$(cd "$STORAGE_STACK_ROOT" && pwd)
-export MEMSIM_HOME=$("$AXI_PYTHON" "$STORAGE_STACK_ROOT/scripts/storage_manifest.py" --field memsim_source)
+export MEMSIM_HOME=$("$AXI_PYTHON" "$STORAGE_STACK_ROOT/python/storage_manifest.py" --field memsim_source)
 export MEMSIM_BUILD="$SS_ROOT/third_party/.cache/build/memsim"
 export MEMSIM_BIN="$MEMSIM_BUILD/hbm_sim"
 export AXI_PROJECT_DIR="$SS_ROOT/integration"
@@ -57,4 +57,4 @@ mkdir -p "$AXI_ENV_ROOT"
 export VORTEX_HOME="$DEVICE_HOME"
 export VORTEX_BUILD="$DEVICE_BUILD"
 
-export PYTHONPATH="$SS_ROOT/third_party/gem5/runtime:$("$AXI_PYTHON" "$STORAGE_STACK_ROOT/scripts/storage_manifest.py" --pythonpath)"
+export PYTHONPATH="$SS_ROOT/third_party/gem5/runtime:$("$AXI_PYTHON" "$STORAGE_STACK_ROOT/python/storage_manifest.py" --pythonpath)"

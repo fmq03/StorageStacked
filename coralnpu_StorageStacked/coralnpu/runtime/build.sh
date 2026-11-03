@@ -6,7 +6,7 @@ while [[ $# -gt 0 ]]; do
         --storage) storage=$2; shift 2 ;;
         --jobs) jobs=$2; shift 2 ;;
         --test) test=1; shift ;;
-        --help|-h) echo '用法: ./build.sh [--storage ../axi_StorageStacked] [--jobs 12] [--test]'; exit 0 ;;
+        --help|-h) echo '用法: ./build.sh [--storage ../integration] [--jobs 12] [--test]'; exit 0 ;;
         *) echo "未知参数：$1" >&2; exit 2 ;;
     esac
 done
@@ -20,7 +20,7 @@ if sys.argv[1]:
 if sys.argv[2]:
     c['jobs']=int(sys.argv[2])
     if not 1<=c['jobs']<=128:raise SystemExit('--jobs 必须在 1..128')
-if not (Path(c['storage'])/'storage_axi/storage_config.hh').is_file():raise SystemExit('公共存储项目不存在，请检查 --storage 相对路径')
+if not (Path(c['storage'])/'include/storage_axi/storage_config.hh').is_file():raise SystemExit('公共存储项目不存在，请检查 --storage 相对路径')
 p.write_text(json.dumps(c,indent=2)+'\n')
 Path('docs').mkdir(exist_ok=True)
 cache=Path('coralnpu/.cache');cache.mkdir(exist_ok=True)

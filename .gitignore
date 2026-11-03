@@ -31,3 +31,9 @@
 /.cache/
 
 /coralnpu_StorageStacked/coralnpu/.bazelrc.user
+
+# Integration simulations keep generated builds and waves outside source review.
+/integration/build/
+/integration/results/
+/integration/tests/*/build/
+/integration/tests/*/sim/

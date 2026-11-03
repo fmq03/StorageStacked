@@ -7,10 +7,6 @@ import json
 import re
 
 GROUPS = ('config', 'logs', 'build', 'traces', 'checks', 'views')
-CONFIG = {'input.json', 'resolved.json', 'config.json', 'ucie_config.json',
-          'memsim_config.json', 'npu_model.json', 'environment.json'}
-TRACE_LAYERS = ('axi', 'flit', 'ucie', 'memsim', 'vortex', 'coralnpu')
-VIEWS = {'trace_flits_data', 'trace_paths_data', 'memsim_data', 'view_store.js'}
 
 def _rewrite(root, moves):
     """Only presentation links change; raw logs, JSON, CSV and VCD stay intact."""
@@ -46,18 +42,23 @@ def load_routes(path):
 
 
 class Layout:
-    def __init__(self, routes: dict[str, str]):
+    def __init__(self, routes: dict[str, str], *, config_names=(), trace_layers=(),
+                 view_names=(), check_names=()):
         self.routes = MappingProxyType(dict(routes))
+        self.config_names = frozenset(config_names)
+        self.trace_layers = tuple(trace_layers)
+        self.view_names = frozenset(view_names)
+        self.check_names = frozenset(check_names)
 
     @classmethod
-    def merged(cls, *route_dicts):
+    def merged(cls, *route_dicts, **policy):
         routes = {}
         for incoming in route_dicts:
             for name, target in incoming.items():
                 if name in routes and routes[name] != target:
                     raise ValueError(f'Conflicting result route for {name}: {routes[name]} != {target}')
                 routes[name] = target
-        return cls(routes)
+        return cls(routes, **policy)
 
     def location(self, name):
         path = Path(name)
@@ -66,13 +67,13 @@ class Layout:
             return path
         if first in self.routes:
             return Path(self.routes[first]) / Path(*path.parts[1:])
-        if first in CONFIG:
+        if first in self.config_names:
             return Path('config') / path
         if first.endswith('.log'):
             return Path('logs') / path
-        if first in VIEWS or Path(first).suffix in ('.html', '.svg', '.gtkw'):
+        if first in self.view_names or Path(first).suffix in ('.html', '.svg', '.gtkw'):
             return Path('views') / path
-        if first == 'wave_audit' or Path(first).suffix == '.json':
+        if first in self.check_names or Path(first).suffix == '.json':
             return Path('checks') / path
         return Path('traces') / path
 
@@ -83,7 +84,7 @@ class Layout:
         if flat.exists():
             return flat
         candidates = [root / self.location(name), root / 'traces' / name]
-        candidates += [root / 'traces' / layer / name for layer in TRACE_LAYERS]
+        candidates += [root / 'traces' / layer / name for layer in self.trace_layers]
         for candidate in candidates:
             if candidate.exists():
                 return candidate
@@ -114,7 +115,7 @@ class Layout:
         _rewrite(root, moves)
         for group in GROUPS:
             (root / group).mkdir(exist_ok=True)
-        for layer in TRACE_LAYERS:
+        for layer in self.trace_layers:
             (root / 'traces' / layer).mkdir(exist_ok=True)
         return moves
 
@@ -128,7 +129,7 @@ class Layout:
             directory = root / group
             sources = []
             for child in list(directory.iterdir()):
-                if group == 'traces' and child.name in TRACE_LAYERS and child.is_dir():
+                if group == 'traces' and child.name in self.trace_layers and child.is_dir():
                     sources.extend(child.iterdir())
                 else:
                     sources.append(child)
@@ -142,7 +143,7 @@ class Layout:
                         moves[item.relative_to(root)] = target.relative_to(root) / item.relative_to(source) if source.is_dir() else target.relative_to(root)
                 source.rename(target)
             if group == 'traces':
-                for layer in TRACE_LAYERS:
+                for layer in self.trace_layers:
                     child = directory / layer
                     if child.is_dir(): child.rmdir()
             directory.rmdir()

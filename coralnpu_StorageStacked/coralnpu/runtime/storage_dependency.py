@@ -5,7 +5,7 @@ from paths import ROOT, RUNTIME, BUILD, STORAGE_ROOT, MEMSIM_BUILD, relative, du
 def storage_version():
     marker=STORAGE_ROOT/'VERSION'
     if not marker.is_file() or marker.read_text().strip()!='1.0.0':
-        raise RuntimeError('Missing or incompatible storage project; use ./build.sh --storage ../axi_StorageStacked')
+        raise RuntimeError('Missing or incompatible storage project; use ./build.sh --storage ../integration')
     result={'root':relative(STORAGE_ROOT),'version':marker.read_text().strip()}
     if (STORAGE_ROOT/'.git').exists():
         result['commit']=subprocess.check_output(['git','-C',relative(STORAGE_ROOT),'rev-parse','HEAD'],cwd=ROOT,text=True).strip()

@@ -27,7 +27,7 @@ try:
     plan = json.loads(subprocess.check_output(['ctest','--test-dir',str(BUILD),'--show-only=json-v1'],text=True))
     assert len(plan['tests']) >= 19
     invoke([sys.executable, STORAGE_PATHS['memsim_online_check'],
-            BUILD/'mem_sim/libstoragestacked_memsim.so', output/'api'], 'api.log')
+            BUILD/'storage/mem_sim/libstoragestacked_memsim.so', output/'api'], 'api.log')
     example = json.loads((ROOT/'examples/roundtrip.json').read_text())
     cases = {'smoke': run_smoke(output/'smoke')}
     for name, cfg in [('default',{}), ('slow',{'scale':4}),

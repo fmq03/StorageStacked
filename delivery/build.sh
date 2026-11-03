@@ -8,7 +8,11 @@ docker image inspect "$base" >/dev/null
 mkdir -p "$context/workspace"
 # Keep sources, installed tools and reusable build caches. Drop historical runs,
 # repository metadata, the obsolete Bazel workspace and transient server state.
-for project in axi_StorageStacked vortex_StorageStacked coralnpu_StorageStacked common docs components tools; do
+for project in axi_StorageStacked vortex_StorageStacked coralnpu_StorageStacked common integration docs components tools; do
+  project_excludes=()
+  if [[ $project == integration ]]; then
+    project_excludes+=(--exclude='/tests/*/sim/' --exclude='/tests/*/build/' --exclude='/results/')
+  fi
   rsync -aH --delete --delete-excluded --link-dest="$root/$project" \
     --exclude='.git' --exclude='__pycache__' --exclude='*.pyc' \
     --exclude='/build/Testing/' --exclude='/results/' --exclude='/validation/' \
@@ -19,7 +23,7 @@ for project in axi_StorageStacked vortex_StorageStacked coralnpu_StorageStacked 
     --exclude='/coralnpu/.cache/tools/llm-training/' \
     --exclude='**/tools/tmp/' --exclude='**/tools/cache/' \
     --exclude='**/bazel/*/server/' --exclude='**/bazel/*/sandbox/' \
-    "$root/$project/" "$context/workspace/$project/"
+    "${project_excludes[@]}" "$root/$project/" "$context/workspace/$project/"
 done
 cp "$root/README.md" "$root/accept.sh" "$context/workspace/"
 mkdir -p "$context/workspace/delivery"
