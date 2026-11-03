@@ -15,11 +15,15 @@ CoralNPU RTL → 原生请求/AXI 适配器 ──────┘               
 | mem_sim | 在线内存与 DRAM/DFI 模型 | [说明](components/mem_sim/README.md) | CTest / `make test` |
 | AXI2Flit | AXI 与 AoU/Flit 转换 | [说明](components/axi2flit/README.md) | `make preflight` |
 | UCIe | 双向链路、重试与 PHY 行为模型 | [说明](components/ucie-model/README.md) | `make validate` |
+| Bridge RTL | AoU FDI 与 MC 请求/响应转换 | [说明](components/bridge/README.md) | `make rtl-test` |
+| HIF 适配器 | 按周期 HIF 行为与抽象后端接口 | [说明](components/hif2mc/README.md) | CTest |
 | AXI 链路集成 | 独立驱动、接线和跨层验证 | [说明](axi_StorageStacked/README.md) | `./axi_StorageStacked/run.sh test` |
 | Vortex/gem5 | 主机、GPU 和公共存储联合运行 | [说明](vortex_StorageStacked/README.md) | `./vortex_StorageStacked/build.sh --test` |
 | CoralNPU | NPU RTL 与公共存储联合运行 | [说明](coralnpu_StorageStacked/README.md) | `./coralnpu_StorageStacked/build.sh --test` |
 
 负责人以各模块 README 和维护者确认为准。
+
+[Bridge 独立联仿](axi_StorageStacked/integration/bridge/README.md)与 [HIF→mem_sim 集成](axi_StorageStacked/integration/hif_memsim/README.md)使用单独入口；现有处理器运行链路尚未切换到这两个候选模块。分支处理范围见 [gmx 整合说明](docs/gmx-integration.md)。
 
 ## 原生开发
 

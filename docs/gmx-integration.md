@@ -22,3 +22,22 @@ git show '4a29dffa:mem_sim/堆叠存储模型交付手册 (副本).md'
 ```
 
 Bridge 原文档中的旧平台验证记录属于原分支环境，不能作为当前目录和宿主入口已经通过验证的依据。当前分支的实际验证结果须另行记录。
+
+## 本轮验证
+
+2026-11-03 使用仓库私有 GCC 13.4、CMake 3.31.8 和 Verilator 5.048。涉及 SystemC 的独立验证使用仓库 2.3.1/C++17、1fs；mem_sim 和 HIF 使用 C++20。
+
+| 验证入口 | 实际结果 |
+|---|---|
+| HIF 通用组件独立构建 | 1 项 CTest，通过 9 个协议场景，无内存组件依赖 |
+| HIF→mem_sim 集成，含 RTL 示例 | 4/4 项 CTest；真实 Direct、Behavioral、双 stack 后端，读写、mask 和 RMW 数据一致 |
+| Bridge 干净 RTL 构建 | lint 及 174 项定向检查通过，未修改 RTL 逻辑 |
+| Bridge 后端与 SystemC 单元检查 | 原有三个测试程序通过；真实 RTL→mem_sim 回读 6 项检查通过 |
+| Bridge C++/RTL 独立对拍 | 256bit、RP=1 的相同 12 个用例通过，MC 请求、父错误和 AXI 通道计数一致 |
+| mock socket 流量源 | C++、RTL 两种模式分别通过 15 项真实数据检查，包括 4KB 突发 |
+| 既有公共 AXI 验收 | 19 项原生测试、在线 C ABI、8 个运行场景和负向检查通过 |
+| UCIe 验收 | 38/38 项，含 28 个单元断言和 87 个功能断言 |
+
+socket 首次因沙箱禁止 AF_UNIX 通信失败，在允许本地进程通信的环境中重跑通过；首次失败和成功日志均保留。验证产物放在调用方选择的 `results/gmx-integration-20261103/`，不纳入提交。
+
+这些结果不包含当前原生 Vortex/CoralNPU 的 RTL 后端接入。此 checkout 未重跑处理器完整回归、sanitizer 或 Docker 交付。

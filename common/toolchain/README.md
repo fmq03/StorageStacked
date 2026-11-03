@@ -11,7 +11,7 @@ StorageStacked 同时包含 Python 脚本、C/C++ 模型和预编译工具。准
 | 需要的环境或工具 | 用途与要求 | 已验证的版本 |
 |---|---|---|
 | Bash、Git、curl、tar、patch、基础文件工具 | 执行入口、准备源码和解包依赖；离线时需提前备齐下载缓存 | 按宿主提供 |
-| C/C++ 编译器、链接器和开发头文件 | 公共存储接入默认使用 C++17，mem_sim 使用 C++20；编译器需支持相应语言特性 | GCC/G++ 13.4.0 |
+| C/C++ 编译器、链接器和开发头文件 | 公共存储接入默认使用 C++17，mem_sim 和 HIF 适配器使用 C++20；编译器需支持相应语言特性 | GCC/G++ 13.4.0 |
 | CMake 和 CTest | 配置、构建并执行原生模型测试；AXI 和 CoralNPU 集成工程声明 CMake 至少为 3.20 | CMake/CTest 3.31.8 |
 | GNU Make、Ninja | Makefile、CMake 和平台构建使用的后端 | Make 4.4.1、Ninja 1.12.1 |
 | Python 及其标准库 | 运行配置、编译编排和结果检查；平台脚本使用 `Path.is_relative_to`、带 `filter` 参数的 tar 解包等接口，不能只检查“有 Python 3” | Python 3.12.13 |
@@ -52,6 +52,8 @@ uv、venv 或 Conda 都可以用来准备 Python 环境。选择 uv/venv 时，�
 CoralNPU 当前从 `coralnpu_StorageStacked/coralnpu/.cache/tools/` 下的 `toolchain/`、`xpu-tools/`、`xpu-native/` 和 Bazel 缓存查找依赖。两个平台都没有把“激活任意 Python 虚拟环境”实现为完整工具链替换接口。
 
 mem_sim 的 sanitizer 回归另需 `clang++-18`；普通原生验收缺少它时会明确跳过该项。商业仿真、综合工具不是上述原生计算与存储验收的必需依赖。
+
+独立 HIF 组件只需 C++20 编译器和 CMake/构建工具；HIF→mem_sim 集成增加 Python 标准库，均不需要 SystemC。Bridge 纯 RTL 检查需要 Verilator 和 C++ 编译器；其跨组件联仿另需匹配的 SystemC。两者已使用 Verilator 5.048 验证，可按各模块说明手动准备环境，无需完整 Miniconda。原生处理器尚未切换到这两个新增候选模块。
 
 ## 3. 不运行自动安装脚本，怎样准备环境
 

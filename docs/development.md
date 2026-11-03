@@ -10,6 +10,8 @@
 
 每个模块 README 应写明职责、对外接口、构建与测试、文档目录及负责人。模块测试位置由维护者决定；输出目录由调用方指定或加入忽略规则。
 
+新增独立开发入口为 `axi_StorageStacked/integration/bridge/run.sh` 与 `axi_StorageStacked/integration/hif_memsim/run.sh`。它们复用现有工具链和路径 manifest；通用 RTL/HIF 组件不依赖内存或平台组件。当前顶层验收仍覆盖原运行链路，新增模块通过各自入口验证，处理器 RTL 后端接入见 [gmx 整合范围](gmx-integration.md)。
+
 目录移动与逻辑修改分开审阅，保持可恢复的基线和变更记录。任何提交、推送与发布都服从用户当前授权。
 
 新运行使用新结果目录；以真实计算、返回字节、AXI/VCD、Flit 和在线内存检查为准，不能用退出码或文件存在代替验收。环境与工具链记录进入结果目录，Docker 仅承担交付，不替代原生开发调试。

@@ -1,6 +1,6 @@
 # 当前 Bridge RTL 内部结构
 
-依据 2026-09-22 工作区内 `Bridge/rtl/*.sv` 绘制，描述现有实现。默认配置为
+依据 2026-09-22 工作区内 `components/bridge/rtl/*.sv` 绘制，描述现有实现。默认配置为
 256-bit 数据、32-bit byte mask、8 项 parent、8 项 child、默认 RP_COUNT=1。
 RTL 支持 RP_COUNT=1..4，当前定向回归覆盖 1 和 2。
 图中的命名模块均为独立 RTL 实例；parent/order/issue 状态仍由事务编排层持有。
@@ -196,8 +196,8 @@ TX builder/spill/输出寄存器；RX carry 和待归还 credit 仍需结合接�
 从仓库根目录重新生成图：
 
 ```bash
-dot -Tsvg Bridge/doc/rtl_overview.dot -o Bridge/doc/rtl_overview.svg
-dot -Tpng -Gdpi=120 Bridge/doc/rtl_overview.dot -o Bridge/doc/rtl_overview.png
-dot -Tsvg Bridge/doc/rtl_transaction_engine.dot -o Bridge/doc/rtl_transaction_engine.svg
-dot -Tpng -Gdpi=120 Bridge/doc/rtl_transaction_engine.dot -o Bridge/doc/rtl_transaction_engine.png
+dot -Tsvg components/bridge/docs/rtl_overview.dot -o components/bridge/docs/rtl_overview.svg
+dot -Tpng -Gdpi=120 components/bridge/docs/rtl_overview.dot -o components/bridge/docs/rtl_overview.png
+dot -Tsvg components/bridge/docs/rtl_transaction_engine.dot -o components/bridge/docs/rtl_transaction_engine.svg
+dot -Tpng -Gdpi=120 components/bridge/docs/rtl_transaction_engine.dot -o components/bridge/docs/rtl_transaction_engine.png
 ```

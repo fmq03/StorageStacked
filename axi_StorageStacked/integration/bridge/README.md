@@ -1,20 +1,15 @@
 # Bridge：UCIe 链路 ↔ 堆叠存储之间的协议转换与适配层
 
-本目录同时保留 Bridge 的 RTL 实现、SystemC/C++ 联仿适配层和 C++ 黄金参考。
-当前正式 RTL 路径是：
+本目录保存跨组件联仿适配层、独立测试和 C++ 参考。RTL 本体位于
+[components/bridge](../../../components/bridge/README.md)。当前独立验证路径为：
 
+```text
+AXI 驱动 → AXI2Flit → UCIe → C++ AouTarget 或 RTL Bridge → mem_sim
 ```
-CPU/GPU/NPU -> gem5 原生 TLM -> AXI256 -> AXI2Flit -> UCIe Link
-                                                     │ 250B FDI PLP
-                                                     ▼
-                                            storage_bridge_top RTL
-                                                     │ MC req/rsp
-                                                     ▼
-                                       RtlAouTarget / 联仿 transactor
-                                                     │ SimpleMemRequest
-                                                     ▼
-                                             MemSimBackend -> mem_sim
-```
+
+main 的公共 AXI、Vortex 和 CoralNPU 运行入口仍使用原后端。候选
+`native/rtl_aou_target.{cc,hh}` 尚未登记到运行 manifest；原生处理器接入留待后续验证。
+本目录中的 socket 流量源用于独立验证。
 
 RTL Bridge 是 **UCIe/AoU 协议域到内存控制器事务域**的终结与转换层。它负责 FDI
 PLP 收发、AoU 消息编解码、credit、请求与写数据配对、burst 展开与 32B 边界事务
@@ -28,13 +23,12 @@ CRC/重放。
 黄金参考；`Gem5AxiAgent` 和 AF_UNIX socket 路径只用于独立验证，不是正式 gem5
 原生链路的一部分。
 
-RTL 连续实现位于 [`rtl/`](rtl/README.md)，总体路线和阶段状态见
-[`RTL_IMPLEMENTATION_PLAN.md`](RTL_IMPLEMENTATION_PLAN.md)。当前 RTL 已完成
-Verilator/SystemC 下的 AXI/UCIe/mem_sim 联合闭环，并已接入 gem5 原生 SystemC
-进程；现有 C++ 路径继续作为黄金参考。
+RTL 模块和历史实施说明见 [RTL 说明](../../../components/bridge/rtl/README.md)
+与 [实施计划](../../../components/bridge/docs/RTL_IMPLEMENTATION_PLAN.md)。
+原分支中的原生 gem5 验证记录不代表当前入口已经完成接入。
 
 当前代码对应的顶层连接、事务引擎展开和端口说明见
-[Bridge RTL 内部详细结构图](doc/RTL_STRUCTURE.md)，附 SVG/PNG 和可编辑图源。
+[Bridge RTL 内部详细结构图](../../../components/bridge/docs/RTL_STRUCTURE.md)，附 SVG/PNG 和可编辑图源。
 
 ## RTL 模块边界
 
@@ -53,61 +47,48 @@ storage_bridge_top
 
 `bridge_transaction_engine` 是编排层，仍持有 parent 表、每 RP 顺序队列、credit
 归还时机和单项 MC issue 寄存器；其余主要数据通路和状态已经拆入独立模块。各模块
-寄存器归属、容量和握手时机见 [RTL 内部详细结构图](doc/RTL_STRUCTURE.md)。
+寄存器归属、容量和握手时机见 [RTL 内部详细结构图](../../../components/bridge/docs/RTL_STRUCTURE.md)。
 
-## 独立性
+## 依赖和环境
 
-**上游三个仓库（axi2flit / ucie-model / gem5）全程只读**，不写回、不推送。
-依赖由 `scripts/vendor.sh` 收集到 `vendor/` 下，并对其中的 ucie-model 副本应用
-上游提供的 AOU 接入补丁。`vendor/` 可随时删除重建：
+源码与 include 路径由 `axi_StorageStacked/storage_manifest.json` 提供；直接使用
+当前 AXI2Flit、UCIe、公共协议头和集成层。`scripts/vendor.sh` 仅检查依赖，
+不复制源码，也不应用已过时的 AoU 补丁。
 
-```bash
-make -C Bridge vendor      # = Bridge/scripts/vendor.sh
-```
-
-## 构建与运行
-
-以下命令均从主仓库根目录执行：
+需要 C++20 编译器构建 mem_sim；SystemC 使用方按调用方指定的标准构建。
+`SYSTEMC_HOME` 与 `SYSTEMC_CXX_STANDARD` 必须对应同一套兼容库，支持 lib 和 lib64。
+RTL 目标另需 Verilator。固定工具链入口如下，也可自行准备环境后直接调用 Make：
 
 ```bash
-make -C Bridge vendor        # 1. 收集依赖并打 AOU 补丁
-make -C Bridge mem-sim       # 2. 编译 mem_sim 静态库（hbm_sim_core）
-make -C Bridge all           # 3. 编译全部测试程序
-make -C Bridge test          # 4. 运行单元测试
-make -C Bridge full-link-all # 5. 全链路：3 位宽 x RP 1/2/4 + 压力重放
-make -C Bridge mock-chain    # 6. 配 mock gem5 的整条链路（无需真 gem5）
-bash Bridge/scripts/run_gem5_chain.sh # 7. 真 gem5 C++ 参考链路
-
-make -C Bridge rtl-lint        # RTL lint
-make -C Bridge rtl-test        # RTL 定向回归
-make -C Bridge rtl-memsim-test # RTL MC 端口直接连接真实 mem_sim
-make -C Bridge rtl-full-link   # AXI -> UCIe -> RTL Bridge -> mem_sim -> AXI
-make -C Bridge rtl-diff        # RTL 与 C++ 路径确定性对拍
-RTL_BRIDGE=1 bash Bridge/scripts/run_mock_chain.sh
-
-# 原生 gem5 进程内的 RTL Bridge 路径
-bash env/build.sh
-gem5/build/AXI/gem5.opt --outdir=results/rtl-gem5 \
-  --listener-mode=off gem5_axi/configs/run.py --mode tester \
-  --backend aou --bridge-impl rtl --memory-backend memsim --planes 1
+./axi_StorageStacked/integration/bridge/run.sh test
+./axi_StorageStacked/integration/bridge/run.sh rtl-test
+./axi_StorageStacked/integration/bridge/run.sh rtl-memsim-test
+./axi_StorageStacked/integration/bridge/run.sh full-link-all
+./axi_StorageStacked/integration/bridge/run.sh rtl-full-link
+./axi_StorageStacked/integration/bridge/run.sh rtl-diff
+./axi_StorageStacked/integration/bridge/run.sh mock-chain
+RTL_BRIDGE=1 ./axi_StorageStacked/integration/bridge/run.sh mock-chain
 ```
 
-`--bridge-impl cpp` 保留原 `AouTarget`，`--bridge-impl rtl` 切换为 Verilated
-`storage_bridge_top`。两条路径共用原 `MemSimBackend`，因此内存模型、C ABI、统一
-1fs 时间轴和输出格式不变。`env/build.sh` 先生成 Verilator C++ 模型，再由 gem5
-SCons 使用同一编译器编译；模型不启用 Verilator SystemC 模式，不会引入第二套
-SystemC 内核。
+入口加载仓库私有工具链。涉及 SystemC 的目标复用公共选择入口；
+纯 RTL、纯 mem_sim 目标无需安装 SystemC。可以设置 `SS_TOOLCHAIN_PREFIX` 复用工具链，
+或设置 `SYSTEMC_HOME`、`SYSTEMC_CXX_STANDARD` 选择兼容内核。
+
+`run_gem5_chain.sh` 是原分支的外部 socket 示例，必须显式提供 `GEM5_DIR`，且该工程
+需有 `projects/memory/gem5/soc_axi.py`。它不会自动接入本仓库的原生 Vortex 入口。
 
 `make help` 列出全部目标。构建参数可在命令行覆盖：
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `AXI_DATA_WIDTH_CFG` | `512` | C++ 参考/全链路 testbench 的最大 AXI 位宽；RTL 当前固定 256bit |
-| `SYSTEMC_HOME` | `/usr` | 本机是 SystemC 3.0.2 的发行版包 |
-| `MEM_SIM_DIR` | `../mem_sim` | mem_sim 仓库位置 |
+| `SYSTEMC_HOME` | 入口选择；直接 Make 为 `/usr` | 调用方提供兼容 SystemC |
+| `MEM_SIM_DIR` | manifest 的 `memsim_source` | mem_sim 源码位置 |
 | `FULL_LINK_ARGS` | 空 | 传给全链路 tb 的运行参数，如 `--rp 2 --stress` |
 
-## 验证结果
+## 原 gmx 环境中的历史验证记录
+
+以下结果保留自原分支，当前分支实际执行结果应单独记录；尤其原生 gem5/处理器接入尚未在当前入口验证。
 
 | 阶段 | 内容 | 结果 |
 |---|---|---|
@@ -169,25 +150,15 @@ memory.rst_n(rst);    // Bridge 后面挂的是 mem_sim，时间轴由 tick 推�
 时间比例：SystemC 时钟 2 ns（500 MHz），mem_sim HBM4 一个 tick 是 250 ps
 （tCK 500 ps ÷ tick_multiplier 2），因此**每个时钟沿推进 8 个 tick**。
 
-## 构建标准为什么是分裂的
+## 编译标准与 SystemC
 
-两个方向的约束互相冲突，无法统一：
+mem_sim 及 `src/mem_backend.cpp` 使用 C++20。SystemC 使用方跟随调用方选择的库，
+默认 C++17，通过 `SYSTEMC_CXX_STANDARD` 调整。一个进程只使用一套内核，并保持
+1fs 时间基准；外部库的编译器 ABI、标准和关键宏必须与使用方匹配。
 
-* 系统 `libsystemc` 3.0.2 是用 **C++17** 构建的（导出 `sc_api_version_..._cxx201703L`）。
-  任何以 C++20 编译的 TU 链接它都会因 API 版本符号不匹配而失败——**语法检查能过，
-  链接才暴露**。
-* mem_sim 上游硬要求 **C++20**，但它的公开头在 C++17 下实测可编译，其静态库由
-  自己的 CMake 以 C++20 构建。
-
-于是划分成：
-
-| TU | 标准 | 原因 |
-|---|---|---|
-| `src/mem_backend.cpp` | C++20 | 唯一包含 mem_sim 头的 TU |
-| `src/mem_sim_backend.cpp`、`src/gem5_*.cpp`、各 tb | C++17 | 链接 SystemC |
-
-`include/mem_backend.h` 保持 C++17 干净（不含任何 mem_sim 头），SystemC 侧只看到
-这个纯 C++ 类。两边在链接期汇合。
+`include/mem_backend.h` 不包含 mem_sim 头，保持可供默认 C++17 宿主使用。
+无需为引入后端而把 SystemC 使用方全部改成 C++20；若选择 C++20 SystemC，
+应同时提供匹配库并重新验证该组合。本轮独立联仿使用仓库 SystemC 2.3.1/C++17。
 
 ## 已知限制
 
@@ -218,20 +189,8 @@ TLM -> AXI256 -> AoU -> RTL 路径：
 
 ## 目录
 
-```
-Bridge/
-├── include/mem_backend.h         # 堆叠存储后端接口（C++17 干净）
-├── src/
-│   ├── mem_backend.cpp           # 唯一包含 mem_sim 的 TU（C++20）
-│   ├── mem_sim_backend.{h,cpp}   # C++ 存储适配参考：SC_MODULE
-│   ├── gem5_axi_socket.{h,cpp}   # gem5 在线事务协议客户端
-│   ├── gem5_axi_agent.{h,cpp}    # socket ↔ AXI 五通道的 SystemC 模块
-│   └── rtl_bridge_systemc.{h,cpp}# Verilated RTL ↔ UCIe/mem_sim transactor
-├── rtl/                          # storage_bridge_top 及拆分后的 17 个 RTL 源文件
-├── rtl_tb/                       # Verilator 定向与 mem_sim testbench
-├── tb/                           # P0a/P0b/P1/P2/P3a 各阶段测试
-├── doc/RTL_STRUCTURE.md          # 当前 RTL 层次、状态归属、端口与结构图
-├── RTL_IMPLEMENTATION_PLAN.md    # 接口基线、阶段计划和当前完成状态
-├── scripts/vendor.sh             # 依赖收集 + AOU 补丁
-└── vendor/                       # 生成物，可删除重建
-```
+- `src/`、`include/`：联仿接线、mem_sim 包装和 socket 流量源。
+- `native/`：待接入当前公共链路的 RtlAouTarget 候选源码。
+- `tb/`、`tests/`：跨组件及真实内存后端测试。
+- `scripts/`、`run.sh`、`Makefile`：环境选择与独立验证入口。
+- `../../../components/bridge/`：RTL、独立定向测试、结构说明与历史实施计划。

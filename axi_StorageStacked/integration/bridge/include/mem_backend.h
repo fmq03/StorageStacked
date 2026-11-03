@@ -4,10 +4,8 @@
 // 本头刻意保持 C++17 干净、且不包含任何 mem_sim 头——它的实现
 // (src/mem_backend.cpp) 才需要 mem_sim，并以 C++20 单独编译。
 //
-// 这样切分的起因是系统 libsystemc 3.0.2 以 C++17 构建（导出
-// sc_api_version_..._cxx201703L），任何链接它的 TU 都必须是 C++17；
-// 而 mem_sim 上游要求 C++20。于是把 mem_sim 关进一个 TU，SystemC 侧
-// 只看到本头里这个纯 C++ 类。
+// SystemC 使用方的标准与 ABI 由调用方选择，并需与所选库匹配。
+// mem_sim 在独立 TU 中以 C++20 构建；本头保持可供默认 C++17 宿主使用。
 #pragma once
 
 #include <cstddef>

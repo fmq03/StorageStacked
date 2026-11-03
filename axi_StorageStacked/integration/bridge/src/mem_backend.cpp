@@ -1,6 +1,6 @@
 // MemBackend 的实现。本 TU 是 Bridge 里唯一包含 mem_sim 的地方，以 C++20 编译
 // （与 mem_sim 自身一致）。public 头 mem_backend.h 保持 C++17 干净，
-// 供 SystemC 侧（必须是 C++17）使用。
+// 供 SystemC 侧（默认 C++17，跟随所选库）使用。
 #include "mem_backend.h"
 
 #include "hbm_sim/config/model.hpp"

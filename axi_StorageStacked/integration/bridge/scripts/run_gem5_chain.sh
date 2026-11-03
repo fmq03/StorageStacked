@@ -10,7 +10,16 @@
 set -euo pipefail
 
 BRIDGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-GEM5_DIR="${GEM5_DIR:-${BRIDGE_DIR}/../gem5}"
+GEM5_DIR="${GEM5_DIR:-}"
+[[ -n "${GEM5_DIR}" ]] || {
+    echo '此 socket 示例需要显式 GEM5_DIR，且该外部工程须提供 projects/memory/gem5/soc_axi.py。' >&2
+    echo '当前仓库的 Vortex 原生入口见 vortex_StorageStacked/build.sh；尚未接入此 RTL 后端。' >&2
+    exit 2
+}
+[[ -f "${GEM5_DIR}/projects/memory/gem5/soc_axi.py" ]] || {
+    echo 'GEM5_DIR 缺少此示例要求的外部 socket 配置 projects/memory/gem5/soc_axi.py' >&2
+    exit 2
+}
 cd "${BRIDGE_DIR}"
 
 GEM5_BIN="${GEM5_DIR}/build/X86/gem5.opt"

@@ -1,5 +1,7 @@
 # Bridge RTL
 
+当前布局见 [组件入口](../README.md)；下文阶段结果保留自 gmx 原环境，当前原生平台接入仍待适配。独立 RTL 命令使用 `make -C components/bridge`，跨组件命令见 [联仿入口](../../../axi_StorageStacked/integration/bridge/README.md)。
+
 本目录实现 `AouTarget` 的链路终结职责，以及原 `MemSimBackend` 中与 burst
 展开、lane/mask 转换相关的协议适配职责。窗口检查、mem_sim C ABI 和时间推进仍由
 SystemC/C++ transactor 承担，不属于 RTL。当前代码已经形成可由 Verilator 执行的
@@ -26,7 +28,7 @@ SystemC/C++ transactor 承担，不属于 RTL。当前代码已经形成可由 V
 ## 当前模块
 
 当前实现的顶层连接、事务引擎展开、缓冲容量和 credit 时机见
-[RTL 内部详细结构图](../doc/RTL_STRUCTURE.md)。附 SVG/PNG 和可编辑图源。
+[RTL 内部详细结构图](../docs/RTL_STRUCTURE.md)。附 SVG/PNG 和可编辑图源。
 
 | 文件 | 作用 |
 |---|---|
@@ -77,16 +79,16 @@ SystemC/C++ transactor 承担，不属于 RTL。当前代码已经形成可由 V
 运行：
 
 ```bash
-make -C Bridge rtl-lint
-make -C Bridge rtl-test
-make -C Bridge rtl-memsim-test
-make -C Bridge rtl-full-link
-make -C Bridge rtl-diff
-RTL_BRIDGE=1 bash Bridge/scripts/run_mock_chain.sh
+make -C components/bridge rtl-lint
+make -C components/bridge rtl-test
+./axi_StorageStacked/integration/bridge/run.sh rtl-memsim-test
+./axi_StorageStacked/integration/bridge/run.sh rtl-full-link
+./axi_StorageStacked/integration/bridge/run.sh rtl-diff
+RTL_BRIDGE=1 ./axi_StorageStacked/integration/bridge/run.sh mock-chain
 ```
 
 `rtl-test` 使用 Verilator C++ testbench，不链接 SystemC，因此不会引入第二套
-SystemC 内核。生成目录为 `Bridge/build/obj_rtl_rx` 和 `obj_rtl_top`。
+SystemC 内核。生成目录为 `components/bridge/build/obj_rtl_rx` 和 `obj_rtl_top`。
 
 ## 当前限制
 
@@ -97,18 +99,15 @@ SystemC 内核。生成目录为 `Bridge/build/obj_rtl_rx` 和 `obj_rtl_top`。
   `planes` 使用，四 RP 系统压力回归尚未完成；
 - 窗口 base/size 由 SystemC transactor 检查，4KB/对齐错误由 RTL 合成响应；
 - 只验证启动复位，不支持有在途事务时的热复位；
-- CommMonitor socket 入口已有 RTL 切换并通过 mock server；主仓库 gem5 原生
-  SystemC `gem5_axi::AouBackend` 也已通过 `--bridge-impl rtl` 跑通 tester + mem_sim。
-  双 RP NPU、GPU、三源及四倍 mem_sim 时间尺度场景也已通过完整验收。
+- 当前 main 的原生 AXI/Vortex/CoralNPU 入口尚未切换到此 RTL。
 
-XPU 验收结果位于 `results/acceptance-xpu-rtl-final-20260922`：四个场景均排空，
-0 个 CRC/顺序/DFI 错误，mem_sim 子事务提交与返回分别为 320、9673、9949、9949。
-GPU/三源重负载会因 FDI 接收背压触发 UCIe timeout replay；离线链路校验确认这些帧
-全部是重复帧、没有重复业务消息或丢失事务。
+原 gmx 文档记录的原生 SystemC tester、双 RP NPU/GPU/三源及慢时标结果，
+属于原分支的 `results/acceptance-xpu-rtl-final-20260922`，本次未在新入口重跑。
+这些历史记录保留在原提交和实施计划中；当前候选 transactor 位于集成层的 `native/`。
 
-gem5 原生 transactor 保持 1/2/4/8/16/32B chunk 的原地址和长度；仅对 AxSIZE 无法
+候选原生 transactor 的代码保持 1/2/4/8/16/32B chunk 的原地址和长度；仅对 AxSIZE 无法
 表示的 12/20/24B 等紧凑 chunk 使用对齐 32B `SimpleMemRequest` 容器，实际有效范围由
 lane、bytes 和写 strobe 保存。这个容器是模型复用细节，不改变顶层 MC 端口契约。
 
 后续扩展必须保持 `storage_bridge_top.sv` 的 FDI 和 MC req/rsp 端口兼容。实现顺序
-继续以 [RTL_IMPLEMENTATION_PLAN.md](../RTL_IMPLEMENTATION_PLAN.md) 为准。
+继续以 [RTL_IMPLEMENTATION_PLAN.md](../docs/RTL_IMPLEMENTATION_PLAN.md) 为准。

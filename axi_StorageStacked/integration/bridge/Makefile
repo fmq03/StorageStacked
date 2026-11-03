@@ -1,52 +1,26 @@
-# Bridge：介于 UCIe 链路与堆叠存储之间的协议转换/适配层。
-#
-# 标准版本的约束来自两个方向，且互相冲突：
-#   * 系统 libsystemc 3.0.2 是用 C++17 编译的（导出 sc_api_version_..._cxx201703L），
-#     任何以 C++20 编译并链接它的 TU 都会因 API 版本符号不匹配而链接失败。
-#     => 所有碰 SystemC 的 TU 必须是 C++17。
-#   * mem_sim 上游硬要求 C++20，但它的**静态库**由它自己的 CMake 以 C++20 构建。
-#     消费方用什么标准是独立的；我们已经验证所需公开头在 C++17 下可编译。
-#
-# 因此这里的划分是：SystemC 侧 C++17，mem_sim 后端 TU 见 MEM_CXXSTD。
-# 上游三个仓库全程只读；依赖由 scripts/vendor.sh 收集到 vendor/ 下。
-
-SYSTEMC_HOME ?= /usr
-MEM_SIM_DIR  ?= ../mem_sim
+# Cross-component Bridge simulation. Source paths come from the storage manifest.
+.DEFAULT_GOAL := all
+STORAGE_ROOT ?= $(abspath ../..)
+MANIFEST := $(STORAGE_ROOT)/scripts/storage_manifest.py
+BRIDGE_ROOT := $(shell python3 "$(MANIFEST)" --field bridge_source)
+MANIFEST_INCLUDES := $(shell python3 "$(MANIFEST)" --include-flags)
+MEM_SIM_DIR ?= $(shell python3 "$(MANIFEST)" --field memsim_source)
 MEM_SIM_BUILD ?= build/mem_sim
-
-# gem5 侧 CommMonitor 的 axi_data_width 必须 <= 本值，否则 AxSIZE 会超出
-# AXI_SIZE_CODE，AouTarget 的 require 会直接 fatal。
+SYSTEMC_HOME ?= /usr
+SYSTEMC_CXX_STANDARD ?= 17
+SYSTEMC_STD ?= c++$(SYSTEMC_CXX_STANDARD)
+MEM_CXXSTD ?= c++20
 AXI_DATA_WIDTH_CFG ?= 512
-
-VENDOR      := vendor
-AX2_INC     := $(VENDOR)/axi2flit/include
-AX2_INT     := $(VENDOR)/axi2flit/integration
-UCIE_INC    := $(VENDOR)/ucie-model/src
-MEM_INC     := $(MEM_SIM_DIR)/include
-
-# 碰 SystemC 的 TU 固定 C++17（见文件头说明）
-SYSTEMC_STD ?= c++17
-# mem_sim 后端 TU 不链接 SystemC，因此可以用与 mem_sim 库一致的 C++20
-MEM_CXXSTD  ?= c++20
-
-CXX      ?= g++
-INCLUDES := -I$(SYSTEMC_HOME)/include -Iinclude -Isrc \
-            -I$(AX2_INC) -I$(AX2_INT) -I$(UCIE_INC) -I$(MEM_INC) \
-            -DAXI_DATA_WIDTH_CFG=$(AXI_DATA_WIDTH_CFG)
+CXX ?= g++
+BUILD_JOBS ?= 4
+MEM_INC := $(MEM_SIM_DIR)/include
+INCLUDES := -I$(SYSTEMC_HOME)/include -Iinclude -Isrc $(MANIFEST_INCLUDES) -DAXI_DATA_WIDTH_CFG=$(AXI_DATA_WIDTH_CFG)
 CXXFLAGS ?= -std=$(SYSTEMC_STD) -O2 -g -Wall -Wextra $(INCLUDES)
-
 MEM_SIM_LIB := $(MEM_SIM_BUILD)/libhbm_sim_core.a
-# 只有真正用到 mem_sim 的目标才链接它；桥自身的 smoke/回归不需要。
-LDFLAGS     := -L$(SYSTEMC_HOME)/lib -lsystemc -lpthread \
-               -Wl,-rpath,$(SYSTEMC_HOME)/lib
+LDFLAGS := -L$(SYSTEMC_HOME)/lib -L$(SYSTEMC_HOME)/lib64 -lsystemc -lpthread -Wl,-rpath,$(SYSTEMC_HOME)/lib -Wl,-rpath,$(SYSTEMC_HOME)/lib64
 LDFLAGS_MEM := $(LDFLAGS) $(MEM_SIM_LIB)
-
 BUILD := build
-# Axi2Flit 的桥本体；链路其余部分都是纯头文件。
-BRIDGE_SRCS := $(VENDOR)/axi2flit/src/flit_packer.cpp \
-               $(VENDOR)/axi2flit/src/flit_unpacker.cpp \
-               $(VENDOR)/axi2flit/src/axi2flit.cpp
-
+BRIDGE_SRCS := $(shell python3 "$(MANIFEST)" --sources axi2flit)
 .PHONY: all vendor mem-sim check-vendor test clean distclean help \
 		rtl-lint rtl-test rtl-memsim-test rtl-full-link rtl-gem5-full-chain \
 		rtl-diff rtl-model-src rtl-model-lib rtl
@@ -54,7 +28,7 @@ BRIDGE_SRCS := $(VENDOR)/axi2flit/src/flit_packer.cpp \
 all: $(BUILD)/tb_vendor_smoke $(BUILD)/tb_backend_selftest $(BUILD)/tb_mem_sim_backend
 
 help:
-	@echo "make vendor    从上游收集依赖并打 AOU 补丁（先跑这个）"
+	@echo "make vendor    检查当前 manifest 依赖（无需复制或打补丁）"
 	@echo "make mem-sim   编译 mem_sim 静态库 hbm_sim_core"
 	@echo "make all       编译全部测试程序"
 	@echo "make test      运行全部测试"
@@ -75,10 +49,7 @@ vendor:
 	./scripts/vendor.sh
 
 check-vendor:
-	@test -f $(AX2_INC)/axi2flit.h || { \
-	    echo "vendor/ 尚未就绪，请先运行 make vendor" >&2; exit 1; }
-	@test -f $(UCIE_INC)/ucie_common.h || { \
-	    echo "vendor/ 尚未就绪，请先运行 make vendor" >&2; exit 1; }
+	@python3 "$(MANIFEST)" --include-flags >/dev/null
 
 # ---------------------------------------------------------------- mem_sim
 
@@ -86,8 +57,8 @@ check-vendor:
 # 可执行文件，所以只按 target 构建我们要的那一个静态库。
 $(MEM_SIM_LIB): $(shell find $(MEM_SIM_DIR)/src $(MEM_SIM_DIR)/include -type f 2>/dev/null)
 	@mkdir -p $(MEM_SIM_BUILD)
-	cmake -S $(MEM_SIM_DIR) -B $(MEM_SIM_BUILD) -DCMAKE_BUILD_TYPE=Release >/dev/null
-	cmake --build $(MEM_SIM_BUILD) --target hbm_sim_core -j $$(nproc)
+	cmake -S $(MEM_SIM_DIR) -B $(MEM_SIM_BUILD) -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$(CXX)" >/dev/null
+	cmake --build $(MEM_SIM_BUILD) --target hbm_sim_core -j $(BUILD_JOBS)
 
 mem-sim: $(MEM_SIM_LIB)
 	@echo "hbm_sim_core 就绪：$(MEM_SIM_LIB)"
@@ -101,7 +72,7 @@ $(BUILD)/tb_vendor_smoke: tb/tb_vendor_smoke.cpp $(BRIDGE_SRCS) | check-vendor
 # P0b：后端自证。不碰 SystemC，因此可以用与 mem_sim 一致的 C++20 编译。
 MEM_CXXFLAGS := -std=$(MEM_CXXSTD) -O2 -g -Wall -Wextra \
                 $(filter-out -I$(SYSTEMC_HOME)/include,$(INCLUDES)) \
-                -Iinclude
+                -Iinclude -I$(MEM_INC)
 
 $(BUILD)/tb_backend_selftest: tb/tb_backend_selftest.cpp src/mem_backend.cpp $(MEM_SIM_LIB) | check-vendor
 	@mkdir -p $(BUILD)
@@ -178,98 +149,14 @@ $(BUILD)/mock_gem5_server: tools/mock_gem5_server.cpp | check-vendor
 mock-chain:
 	./scripts/run_mock_chain.sh
 
-# ---------------------------------------------------------------- RTL Bridge
-
-VERILATOR ?= verilator
-RTL_DIR := rtl
-RTL_TB_DIR := rtl_tb
-RTL_SRCS := $(RTL_DIR)/bridge_pkg.sv \
-	$(RTL_DIR)/fdi_rx_unpack.sv \
-	$(RTL_DIR)/aou_msg_decode.sv \
-	$(RTL_DIR)/storage_bridge_rx.sv
-RTL_TOP_SRCS := $(RTL_SRCS) \
-	$(RTL_DIR)/bridge_credit_mgr.sv \
-	$(RTL_DIR)/bridge_fifo.sv \
-	$(RTL_DIR)/bridge_req_buffer.sv \
-	$(RTL_DIR)/bridge_scheduler.sv \
-	$(RTL_DIR)/bridge_write_fsm.sv \
-	$(RTL_DIR)/bridge_read_fsm.sv \
-	$(RTL_DIR)/bridge_outstanding.sv \
-	$(RTL_DIR)/bridge_reorder_buffer.sv \
-	$(RTL_DIR)/bridge_response_gen.sv \
-	$(RTL_DIR)/bridge_assertions.sv \
-	$(RTL_DIR)/bridge_transaction_engine.sv \
-	$(RTL_DIR)/fdi_tx_packer.sv \
-	$(RTL_DIR)/storage_bridge_top.sv
-RTL_WARN := -Wall -Wno-fatal -Wno-SYNCASYNCNET
-VERILATOR_ROOT ?= $(shell $(VERILATOR) -V 2>/dev/null | \
-	sed -n 's/^ *VERILATOR_ROOT *= *//p' | tail -1)
-RTL_MODEL_DIR := $(BUILD)/rtl_model
-RTL_MODEL_LIB := $(RTL_MODEL_DIR)/libstorage_bridge_rtl.a
-RTL_MODEL_HEADER := $(RTL_MODEL_DIR)/Vstorage_bridge_top.h
-
-rtl-lint:
-	$(VERILATOR) --lint-only --timing $(RTL_WARN) \
-		--top-module storage_bridge_top $(RTL_TOP_SRCS)
-
-$(RTL_MODEL_HEADER): $(RTL_TOP_SRCS) Makefile
-	@mkdir -p $(RTL_MODEL_DIR)
-	$(VERILATOR) --cc --timing $(RTL_WARN) -GRP_COUNT=4 \
-		--top-module storage_bridge_top \
-		--Mdir $(RTL_MODEL_DIR) $(RTL_TOP_SRCS)
-
-rtl-model-src: $(RTL_MODEL_HEADER)
-
-$(RTL_MODEL_LIB): $(RTL_MODEL_HEADER)
-	$(MAKE) -C $(RTL_MODEL_DIR) -f Vstorage_bridge_top.mk \
-		CXX="$(CXX)" Vstorage_bridge_top__ALL.a
-	$(CXX) -std=c++17 -O2 -I$(VERILATOR_ROOT)/include \
-		-c $(VERILATOR_ROOT)/include/verilated.cpp -o $(RTL_MODEL_DIR)/verilated.o
-	$(CXX) -std=c++17 -O2 -I$(VERILATOR_ROOT)/include \
-		-c $(VERILATOR_ROOT)/include/verilated_threads.cpp \
-		-o $(RTL_MODEL_DIR)/verilated_threads.o
-	cp $(RTL_MODEL_DIR)/Vstorage_bridge_top__ALL.a $(RTL_MODEL_LIB)
-	ar rcs $(RTL_MODEL_LIB) $(RTL_MODEL_DIR)/verilated.o \
-		$(RTL_MODEL_DIR)/verilated_threads.o
-
-rtl-model-lib: $(RTL_MODEL_LIB)
-
-rtl-test: rtl-lint
-	$(VERILATOR) --cc --exe --build --timing $(RTL_WARN) \
-		--top-module storage_bridge_rx --Mdir $(BUILD)/obj_rtl_rx \
-		-CFLAGS "-std=c++17 -O2" -LDFLAGS "-fuse-ld=bfd" $(RTL_SRCS) \
-		$(RTL_TB_DIR)/tb_storage_bridge_rx.cpp
-	./$(BUILD)/obj_rtl_rx/Vstorage_bridge_rx
-	$(VERILATOR) --cc --exe --build --timing $(RTL_WARN) \
-		--top-module storage_bridge_top --Mdir $(BUILD)/obj_rtl_top \
-		-CFLAGS "-std=c++17 -O2" -LDFLAGS "-fuse-ld=bfd" $(RTL_TOP_SRCS) \
-		$(RTL_TB_DIR)/tb_storage_bridge_top.cpp
-	./$(BUILD)/obj_rtl_top/Vstorage_bridge_top
-	$(VERILATOR) --cc --exe --build --timing $(RTL_WARN) -GRP_COUNT=2 \
-		--top-module storage_bridge_top --Mdir $(BUILD)/obj_rtl_top_rp2 \
-		-CFLAGS "-std=c++17 -O2 -DTEST_RP2" -LDFLAGS "-fuse-ld=bfd" \
-		$(RTL_TOP_SRCS) $(RTL_TB_DIR)/tb_storage_bridge_top.cpp
-	./$(BUILD)/obj_rtl_top_rp2/Vstorage_bridge_top
-	$(VERILATOR) --cc --exe --build --timing $(RTL_WARN) -GRP_COUNT=2 \
-		-GREQUEST_GRANULES=12 -GWDATA_GRANULES=64 \
-		--top-module bridge_credit_mgr --Mdir $(BUILD)/obj_rtl_credit_rp2 \
-		-CFLAGS "-std=c++17 -O2" -LDFLAGS "-fuse-ld=bfd" \
-		$(RTL_DIR)/bridge_pkg.sv $(RTL_DIR)/bridge_credit_mgr.sv \
-		$(RTL_TB_DIR)/tb_bridge_credit_mgr.cpp
-	./$(BUILD)/obj_rtl_credit_rp2/Vbridge_credit_mgr
-	$(VERILATOR) --cc --exe --build --timing $(RTL_WARN) \
-		--top-module fdi_tx_packer --Mdir $(BUILD)/obj_rtl_tx \
-		-CFLAGS "-std=c++17 -O2" -LDFLAGS "-fuse-ld=bfd" \
-		$(RTL_DIR)/bridge_pkg.sv $(RTL_DIR)/fdi_tx_packer.sv \
-		$(RTL_TB_DIR)/tb_fdi_tx_packer.cpp
-	./$(BUILD)/obj_rtl_tx/Vfdi_tx_packer
+include $(BRIDGE_ROOT)/rtl.mk
 
 rtl-memsim-test: rtl-lint $(MEM_SIM_LIB)
-	$(VERILATOR) --cc --exe --build --timing $(RTL_WARN) \
+	$(VERILATOR) --cc --exe --build -j $(RTL_BUILD_JOBS) -MAKEFLAGS "CXX=$(CXX) LINK=$(CXX)" --timing $(RTL_WARN) \
 		--top-module storage_bridge_top --Mdir $(BUILD)/obj_rtl_memsim \
 		-CFLAGS "-std=c++20 -O2 -I$(abspath include) -I$(abspath $(MEM_INC))" \
 		-LDFLAGS "-fuse-ld=bfd $(abspath $(MEM_SIM_LIB))" \
-		$(RTL_TOP_SRCS) $(RTL_TB_DIR)/tb_storage_bridge_memsim.cpp \
+		$(RTL_TOP_SRCS) tests/tb_storage_bridge_memsim.cpp \
 		src/mem_backend.cpp
 	./$(BUILD)/obj_rtl_memsim/Vstorage_bridge_top
 
@@ -281,15 +168,14 @@ RTL_FULL_LINK_ARGS ?= --rp 1
 
 rtl-full-link: rtl-lint $(BUILD)/mem_backend.o $(MEM_SIM_LIB) | check-vendor
 	@mkdir -p $(BUILD) $(SIM_DIR)
-	$(VERILATOR) --cc --exe --build --timing $(RTL_WARN) \
+	$(VERILATOR) --cc --exe --build -j $(RTL_BUILD_JOBS) -MAKEFLAGS "CXX=$(CXX) LINK=$(CXX)" --timing $(RTL_WARN) \
 		--top-module storage_bridge_top --Mdir $(RTL_FULL_LINK_OBJ) \
-		-CFLAGS "-std=c++17 -O2 -DRTL_BRIDGE -DAXI_DATA_WIDTH_CFG=256 \
-		-I$(abspath include) -I$(abspath src) -I$(abspath $(AX2_INC)) \
-		-I$(abspath $(AX2_INT)) -I$(abspath $(UCIE_INC)) \
+		-CFLAGS "-std=$(SYSTEMC_STD) -O2 -DRTL_BRIDGE -DAXI_DATA_WIDTH_CFG=256 \
+		-I$(abspath include) -I$(abspath src) $(MANIFEST_INCLUDES) \
 		-I$(abspath $(SYSTEMC_HOME)/include)" \
 		-LDFLAGS "-fuse-ld=bfd $(abspath $(BUILD)/mem_backend.o) \
-		$(abspath $(MEM_SIM_LIB)) -L$(abspath $(SYSTEMC_HOME)/lib) \
-		-lsystemc -lpthread -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib)" \
+		$(abspath $(MEM_SIM_LIB)) -L$(abspath $(SYSTEMC_HOME)/lib) -L$(abspath $(SYSTEMC_HOME)/lib64) \
+		-lsystemc -lpthread -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib) -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib64)" \
 		$(RTL_TOP_SRCS) tb/tb_full_link.cpp src/rtl_bridge_systemc.cpp \
 		$(BRIDGE_SRCS)
 	./$(RTL_FULL_LINK_BIN) $(RTL_FULL_LINK_ARGS)
@@ -308,15 +194,14 @@ $(RTL_GEM5_BIN): $(RTL_TOP_SRCS) tb/tb_gem5_full_chain.cpp \
 		src/gem5_axi_socket.cpp src/gem5_axi_socket.h \
 		$(BRIDGE_SRCS) $(BUILD)/mem_backend.o $(MEM_SIM_LIB) | check-vendor
 	@mkdir -p $(BUILD) $(SIM_DIR)
-	$(VERILATOR) --cc --exe --build --timing $(RTL_WARN) \
+	$(VERILATOR) --cc --exe --build -j $(RTL_BUILD_JOBS) -MAKEFLAGS "CXX=$(CXX) LINK=$(CXX)" --timing $(RTL_WARN) \
 		--top-module storage_bridge_top --Mdir $(RTL_GEM5_OBJ) \
-		-CFLAGS "-std=c++17 -O2 -DRTL_BRIDGE -DAXI_DATA_WIDTH_CFG=256 \
-		-I$(abspath include) -I$(abspath src) -I$(abspath $(AX2_INC)) \
-		-I$(abspath $(AX2_INT)) -I$(abspath $(UCIE_INC)) \
+		-CFLAGS "-std=$(SYSTEMC_STD) -O2 -DRTL_BRIDGE -DAXI_DATA_WIDTH_CFG=256 \
+		-I$(abspath include) -I$(abspath src) $(MANIFEST_INCLUDES) \
 		-I$(abspath $(SYSTEMC_HOME)/include)" \
 		-LDFLAGS "-fuse-ld=bfd $(abspath $(BUILD)/mem_backend.o) \
-		$(abspath $(MEM_SIM_LIB)) -L$(abspath $(SYSTEMC_HOME)/lib) \
-		-lsystemc -lpthread -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib)" \
+		$(abspath $(MEM_SIM_LIB)) -L$(abspath $(SYSTEMC_HOME)/lib) -L$(abspath $(SYSTEMC_HOME)/lib64) \
+		-lsystemc -lpthread -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib) -Wl,-rpath,$(abspath $(SYSTEMC_HOME)/lib64)" \
 		$(RTL_TOP_SRCS) tb/tb_gem5_full_chain.cpp src/rtl_bridge_systemc.cpp \
 		src/gem5_axi_agent.cpp src/gem5_axi_socket.cpp $(BRIDGE_SRCS)
 
@@ -333,4 +218,4 @@ clean:
 	rm -rf $(BUILD)
 
 distclean: clean
-	rm -rf $(VENDOR)
+	@echo "依赖直接引用当前源码，无 vendor 副本"
