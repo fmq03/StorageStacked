@@ -1,5 +1,7 @@
 # 来源与验证记录
 
+以下资料来源和早期结果保留自 gmx `4a29dffa`。本次目录适配未重新核验仓库外 WPS、截图或外部对话；当前构建入口见 [集成说明](../README.md)。
+
 ## 资料与决策边界
 
 本版使用本项目对话“hif2mc 疑问解答”及“ HIF接口整理 ”的讨论；后一对话的
@@ -21,7 +23,7 @@
 | HIF接口list2.jpg | `4ed3f165d325d295d75ce8704131924ac381fb69cc07fb7b1224c9a19f1b6152` |
 
 未将现有 Bridge RTL 的 mc_req/mc_rsp 当作 HIF 规范，也未修改它。
-参考配置和无法证明为厂商规定的行为均在 [接口契约](interface_contract.md) 中标注。
+参考配置和无法证明为厂商规定的行为均在 [接口契约](../../../../components/hif2mc/docs/interface_contract.md) 中标注。
 
 ## 开源工程参考
 
@@ -39,7 +41,7 @@ Vortex 包装器会在后端接纳后自行产生写回调，本模块不沿用�
 
 ## 当前可重复验证入口
 
-`tests/adapter_tests.cpp` 包含两组测试：
+当前协议测试位于 `components/hif2mc/tests/adapter_tests.cpp`，真实后端测试位于本集成的 `tests/memsim_tests.cpp`。两组检查分别为：
 
 1. 独立时序内存后端：命令发射与完成时间分离、可拒收、可乱序，检查接口状态机。
 2. 当前源码构建的真实 mem_sim：Direct、行为级 PHY、双 stack；核对真实数据与统计。

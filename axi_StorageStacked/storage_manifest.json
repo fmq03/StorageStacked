@@ -25,6 +25,8 @@
   "memsim_source": "../components/mem_sim",
   "axi2flit_source": "../components/axi2flit",
   "ucie_source": "../components/ucie-model",
+  "bridge_source": "../components/bridge",
+  "hif2mc_source": "../components/hif2mc",
   "protocol_include": "../common/interfaces",
   "memsim_online_check": "../components/mem_sim/integration/check_online.py",
   "checks_dir": "checks",
