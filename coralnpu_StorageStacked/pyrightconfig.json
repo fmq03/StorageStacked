@@ -1,0 +1,26 @@
+{
+  "extraPaths": [
+    "coralnpu/runtime",
+    "../axi_StorageStacked/scripts",
+    "../axi_StorageStacked/checks",
+    "../common/verif"
+  ],
+  "stubPath": "../.vscode/gem5-python-stubs",
+  "exclude": [
+    "**/.cache/**",
+    "**/result/**",
+    "**/build/**",
+    "**/bazel-*/**"
+  ],
+  "executionEnvironments": [
+    {
+      "root": ".",
+      "extraPaths": [
+        "coralnpu/runtime",
+        "../axi_StorageStacked/scripts",
+        "../axi_StorageStacked/checks",
+        "../common/verif"
+      ]
+    }
+  ]
+}

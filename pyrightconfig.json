@@ -1,0 +1,63 @@
+{
+  "extraPaths": [
+    "vortex_StorageStacked/third_party/gem5/src/python",
+    "vortex_StorageStacked/third_party/gem5/src",
+    "vortex_StorageStacked/third_party/gem5/configs",
+    "vortex_StorageStacked",
+    "axi_StorageStacked/scripts",
+    "axi_StorageStacked/checks",
+    "common/verif"
+  ],
+  "stubPath": ".vscode/gem5-python-stubs",
+  "exclude": [
+    "**/.git/**",
+    "**/.cache/**",
+    "**/build/**",
+    "**/result/**",
+    "**/results/**",
+    "delivery/dist/**",
+    "delivery/.build/**",
+    "**/__pycache__/**",
+    "**/bazel-*/**",
+    "axi_StorageStacked/validation/**",
+    "vortex_StorageStacked/validation/**",
+    "coralnpu_StorageStacked/validation/**",
+    "coralnpu_StorageStacked/coralnpu/validation/**",
+    "delivery/validation/**"
+  ],
+  "executionEnvironments": [
+    {
+      "root": "vortex_StorageStacked",
+      "extraPaths": [
+        "vortex_StorageStacked/third_party/gem5/runtime",
+        "vortex_StorageStacked/third_party/gem5/src/python",
+        "vortex_StorageStacked/third_party/gem5/src",
+        "vortex_StorageStacked/third_party/gem5/configs",
+        "vortex_StorageStacked",
+        "axi_StorageStacked/scripts",
+        "axi_StorageStacked/checks",
+        "common/verif"
+      ]
+    },
+    {
+      "root": "coralnpu_StorageStacked",
+      "extraPaths": [
+        "coralnpu_StorageStacked/coralnpu/runtime",
+        "axi_StorageStacked/scripts",
+        "axi_StorageStacked/checks",
+        "common/verif"
+      ]
+    },
+    {
+      "root": "axi_StorageStacked",
+      "extraPaths": [
+        "axi_StorageStacked/scripts",
+        "axi_StorageStacked/checks",
+        "common/verif"
+      ]
+    },
+    {
+      "root": "."
+    }
+  ]
+}

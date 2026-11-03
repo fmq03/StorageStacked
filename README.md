@@ -1,45 +1,51 @@
 # StorageStacked
 
-CPU / Vortex GPU / CoralNPU → 原生AXI256 → AXI2Flit → UCIe → 在线mem_sim的统一系统。
+StorageStacked 提供可独立运行的 AXI256 → AXI2Flit → UCIe → 在线内存模型链路，并接入 Vortex/gem5 与 CoralNPU 原生 RTL 模型。
 
-| 普通源码目录 | 职责 |
-|---|---|
-| gem5_new | 三源设备、观察器、工作负载及外部依赖适配 |
-| gem5_axi | gem5原生TLM、AXI256 Master、在线内存桥及验证 |
-| axi2flit | AXI与Flit转换 |
-| ucie-model | UCIe链路、重放与观察接口 |
-| mem_sim | 内存控制器与DRAM行为模型 |
-| hif2mc | 独立的 HIF 到 mem_sim 适配模型、测试与可选 Verilator 示例 |
-| protocol/include | 两端共享的AoU帧格式 |
-
-外部子模块仍为gem5、coralnpu、vortex-gpu/vortex（含Vortex递归依赖）。
-内部五个目录已通过保留完整历史的导入合并成为主仓库源码，不再各自维护Git仓库。
-
-`hif2mc` 另从 UCIe 项目移植为普通源码目录，直接使用本仓库的 `mem_sim`。
-构建、接口契约与示例见 [hif2mc 使用说明](hif2mc/README.md)。
-该模块可独立验证，目前尚未接入上述 CPU/GPU/NPU 在线链路。
-
-```bash
-git clone --recurse-submodules https://github.com/fmq03/StorageStacked.git
-cd StorageStacked
-bash env/bootstrap_xpu.sh
-bash env/build_xpu.sh
-bash env/run_memsim.sh results/acceptance-memsim
-bash env/run_xpu.sh results/acceptance-xpu
+```text
+独立 AXI 驱动 ───────────────────────────┐
+gem5/Vortex → TLM/AXI 适配器 ────────────┼→ AXI2Flit → UCIe → MemSimBackend → mem_sim
+CoralNPU RTL → 原生请求/AXI 适配器 ──────┘                        响应沿原路返回
 ```
 
-新机器先按[主机条件](docs/setup.md#1-主机条件)安装基础工具。bootstrap_xpu/build_xpu
-包含CPU基础环境与构建；GCC、Python等版本由锁文件指定，无需手动选择编译器。
-仅验证CPU时可以使用env/bootstrap.sh、env/build.sh、env/run_memsim.sh。
+## 模块
 
-首次安装、依赖包恢复和无依赖包配置见[配置与交接指引](docs/setup.md)。
-环境版本与操作见[env/README.md](env/README.md)，分支协作、历史追溯、源码归属见
-[开发说明](docs/development.md)。外部版本在env/sources.lock.json，内部导入来源在
-[env/internal_imports.json](env/internal_imports.json)。
+| 模块 | 职责 | 文档 | 测试入口 |
+|---|---|---|---|
+| mem_sim | 在线内存与 DRAM/DFI 模型 | [说明](components/mem_sim/README.md) | CTest / `make test` |
+| AXI2Flit | AXI 与 AoU/Flit 转换 | [说明](components/axi2flit/README.md) | `make preflight` |
+| UCIe | 双向链路、重试与 PHY 行为模型 | [说明](components/ucie-model/README.md) | `make validate` |
+| AXI 链路集成 | 独立驱动、接线和跨层验证 | [说明](axi_StorageStacked/README.md) | `./axi_StorageStacked/run.sh test` |
+| Vortex/gem5 | 主机、GPU 和公共存储联合运行 | [说明](vortex_StorageStacked/README.md) | `./vortex_StorageStacked/build.sh --test` |
+| CoralNPU | NPU RTL 与公共存储联合运行 | [说明](coralnpu_StorageStacked/README.md) | `./coralnpu_StorageStacked/build.sh --test` |
 
-交接验收见[验收记录](docs/handoff-validation.md)：
-完整构建、19项原生测试、7组在线内存、4组GPU/NPU、旧链路/RAM兼容，以及新目录恢复构建和闭环验证通过。
-旧AXI256与monorepo报告继续保留；HTML交接请复制整个用例目录。
-结果/构建产物和integrate_doc本地交接资料不入库。原/mnt/d/storagestacked保留。
-运行结果不随Git克隆分发，需要在本机运行生成。HTML查看方式见配置指引；推荐通过本机HTTP服务打开。
-主仓库：https://github.com/fmq03/StorageStacked 。新提交说明使用中文。
+负责人以各模块 README 和维护者确认为准。
+
+## 原生开发
+
+```bash
+./axi_StorageStacked/run.sh setup
+./axi_StorageStacked/run.sh build
+./axi_StorageStacked/run.sh test
+./vortex_StorageStacked/build.sh --storage ../axi_StorageStacked --test
+./coralnpu_StorageStacked/build.sh --storage ../axi_StorageStacked --test
+```
+
+独立运行使用各入口自己的配置和 SystemC 环境。Vortex 使用 gem5 内置 SystemC；CoralNPU 和独立链路可选择兼容的 Accellera 环境，同一进程只使用同一套内核。
+
+```bash
+./axi_StorageStacked/run.sh run --input axi_StorageStacked/examples/roundtrip.json
+./vortex_StorageStacked/user/run.sh smoke
+./vortex_StorageStacked/user/run.sh llm
+./coralnpu_StorageStacked/user/run.sh smoke
+./coralnpu_StorageStacked/user/run.sh llm
+./accept.sh
+```
+
+以新结果目录的 `summary.json` 和实际数据、协议、计算检查判断是否通过。
+
+## 文档与交付
+
+- [文档导航](docs/README.md)、[架构](docs/architecture.md)、[接口](docs/interfaces.md)、[开发约定](docs/development.md)。
+- Docker 用于交付，使用方式见 [交付说明](delivery/README.md)。克隆后的交付包装入口位于 `delivery/clone/`，下载与结果仍位于仓库根的 `downloads/` 和 `results/`。
+- 各组件历史导入保留在 `archive/*/before-monorepo` 分支；历史交付记录位于 `delivery/records/`。
