@@ -9,17 +9,17 @@
 | 查询 JSON 的全部字段、五通道端口和数据排列 | [输入说明](INPUTS.md) |
 | 阅读实际返回值、波形和检查结果 | [输出说明](OUTPUTS.md) |
 | 理解固定六笔 SMOKE，或给项目增加专项检查 | [从零添加 SMOKE](03-从零添加SMOKE测试.md) |
-| 接入处理器驱动，或查看链路拓扑与验收分工 | [全链路联合仿真接入指南](全链路联合仿真接入指南.md) |
-| 运行 AXI2Flit + UCIe 的跨组件链路测试（BFM + 简单内存） | [UCIe 全链路仿真使用](UCIe全链路仿真计划与使用.md) |
+| 接入处理器驱动，或查看链路拓扑与验收分工 | [全链路联合仿真接入指南](../../integration/docs/全链路联合仿真接入指南.md) |
+| 运行 AXI2Flit + UCIe 的跨组件链路测试（BFM + 简单内存） | [UCIe 全链路仿真使用](../../integration/docs/UCIe全链路仿真计划与使用.md) |
 
 ## 先分清三个项目
 
 本项目用 `examples/*.json` 放独立读写的输入，没有 `user/` 目录。
 CoralNPU 和 Vortex 的 `user/` 放的是计算程序。程序运行时会发起读写，
-它们直接连接本项目的 AXI 信号接口。
+三个运行入口都直接连接根 integration 提供的共享 AXI 信号接口。
 
 `--input` 后面填 JSON 文件路径，文件里按顺序写明要读或写哪个地址。
-如果你已有设备发出的 AXI 信号，按 [接口说明](../INTERFACE.md) 连接 SystemC 端口。
+如果你已有设备发出的 AXI 信号，按 [接口说明](../../integration/INTERFACE.md) 连接 SystemC 端口。
 
 ## 阅读时的几个约定
 

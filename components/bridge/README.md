@@ -17,7 +17,7 @@ make -C components/bridge CXX="$CXX" rtl-test
 ## 接口和集成
 
 - [RTL 接口和模块](rtl/README.md)、[内部结构](docs/RTL_STRUCTURE.md)。
-- [跨组件联仿](../../axi_StorageStacked/integration/bridge/README.md)负责 SystemC、mem_sim、AXI2Flit/UCIe 的接线和测试。
+- [跨组件联仿](../../integration/tests/bridge_chain/README.md)负责 SystemC、mem_sim、AXI2Flit/UCIe 的接线和测试。
 - HIF 适配器的接口与本组件当前 `mc_req/mc_rsp` 接口不同，后续连接需要明确包装层。
 
 组件来自 gmx 的 Bridge 实现。维护由对应模块维护者确认；原分支文档中的历史平台测试记录不代表当前平台已接入该 RTL。

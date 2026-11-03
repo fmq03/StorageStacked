@@ -46,6 +46,6 @@ python3 mem_sim/integration/check_online.py \
 ```
 
 它验证掩码读写、原生完成、满队列无副作用重试，以及重复 ID / 跨粒度请求拒绝。
-完整链路的 `axi_StorageStacked/checks/check_memsim.py` 进一步将 AXI、原始 Flit 解码结果、子请求、
+完整链路的 `integration/checks/check_memsim.py` 进一步将 AXI、原始 Flit 解码结果、子请求、
 DRAM/DFI 和最终内存逐项关联。当前验收 workload 要求每个子请求均产生 RD/WR，未覆盖
 控制器写合并或读转发；检查器会明确拒绝不符合该范围的结果，而不是静默略过物理证据。

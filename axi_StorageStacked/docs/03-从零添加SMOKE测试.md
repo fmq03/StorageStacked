@@ -78,13 +78,13 @@ JSON 参数改变后下一次运行生效，不需要重新编译。
 
 | 模块／参数                 | 当前默认值或配置位置                                                   | 使用方法                                                  |
 | -------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| AXI 总线宽度               | 数据 256 位、地址 64 位、ID 信号 16 位；`storage_axi/axi_signals.hh` | 编译期接口，修改需同步协议／适配代码并重建                |
+| AXI 总线宽度               | 数据 256 位、地址 64 位、ID 信号 16 位；`integration/include/storage_axi/axi_signals.hh` | 编译期接口，修改需同步协议／适配代码并重建                |
 | 全局时间分辨率             | 1 fs；`examples/axi_storage.cc`                                      | 接口要求，保持该值                                        |
 | UCIe lane 数               | `AOU_LINK_LANES=16`                                                  | 在下方 link_config.h 调整编译配置，重建后验收             |
 | UCIe 每 lane 符号率        | `AOU_LINK_RATE_GTPS=24.0` GT/s                                       | 同上                                                      |
 | UCIe 调制                  | `AOU_LINK_BITS_PER_SYMBOL=1`，即 NRZ；2 为 PAM4                      | 同上                                                      |
 | 信用返回时间预算           | `AOU_LINK_TAT_NS=40.0` ns                                            | 同上                                                      |
-| 重放注入概率               | replay=false 时为 0，true 时为 0.02；`storage_axi/aou_backend.cc`    | 当前 JSON 只有开关，改变概率需修改源码并重建              |
+| 重放注入概率               | replay=false 时为 0，true 时为 0.02；`integration/src/axi_chain/aou_backend.cc`    | 当前 JSON 只有开关，改变概率需修改源码并重建              |
 | 原生内存组织／时序         | `components/mem_sim/configs/hbm.cfg`、`components/mem_sim/configs/lpddr.cfg`（相对仓库根） 的 organization、dram.timing  | 用于 mem_sim 独立实验，包含层数、bank、行列、数据率和时序 |
 | 原生控制器／PHY            | 同一 cfg 的 controller、phy、refresh 等节                              | 用于独立实验，包含调度、队列、地址映射、PHY 延迟和刷新    |
 | 存储后端／可靠性／功耗／热 | 同一 cfg 的 storage、reliability、power、thermal 等节                  | 用于独立实验，具体字段和默认值查看模板                    |
@@ -138,7 +138,7 @@ cp examples/smoke.json examples/my_smoke.json
 
 ## 第 6 步：接入完整回归
 
-修改 [scripts/test.py](../scripts/test.py)：
+修改 [scripts/test.py](../tests/test.py)：
 
 - 导入 `from smoke import run_smoke`。
 - 将 `cases = {}` 改为 `cases = {'smoke': run_smoke(output/'smoke')}`。

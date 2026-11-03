@@ -25,6 +25,6 @@ ctest --test-dir .cache/hif2mc --output-on-failure
 
 ## 连接真实内存
 
-[HIF→mem_sim 集成](../../axi_StorageStacked/integration/hif_memsim/README.md)提供具体后端、真实数据检查与可选 Verilator HIF 主机示例。该接线与测试归集成层；通用适配器保持独立。
+[HIF→mem_sim 集成](../../integration/tests/hif_memsim/README.md)提供具体后端、真实数据检查与可选 Verilator HIF 主机示例。该接线与测试归集成层；通用适配器保持独立。
 
-维护由对应模块维护者确认。来源和原分支记录见[来源与验证](../../axi_StorageStacked/integration/hif_memsim/docs/sources_and_validation.md)。
+维护由对应模块维护者确认。来源和原分支记录见[来源与验证](../../integration/tests/hif_memsim/docs/sources_and_validation.md)。

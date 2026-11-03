@@ -35,7 +35,7 @@
 - [项目 README](../README.md)：依赖、构建与目录入口。
 - [设计文档](systemc/design.md)：模块时序、容量、对外接口和限制。
 - [SoC 侧接口对接表](SoC侧接口对接表.md)、[存储侧接口对接表](存储侧接口对接表.md)：双方开发使用的具体字段和交互约定。
-- [联仿交接约定](../../../axi_StorageStacked/docs/全链路联合仿真接入指南.md#11-联仿交接约定)：职责、共同配置、启动退出和分阶段验收。
+- [联仿交接约定](../../../integration/docs/全链路联合仿真接入指南.md#11-联仿交接约定)：职责、共同配置、启动退出和分阶段验收。
 - [验证文档](systemc/verification.md)：覆盖范围、结果判据与性能门限。
-- [全链路使用说明](../../../axi_StorageStacked/docs/UCIe全链路仿真计划与使用.md)：运行配置、AXI 波形和日志判读。
-- [接入与交付说明](../../../axi_StorageStacked/storage_axi/link/README.md)：补丁安装和依赖路径迁移。
+- [全链路使用说明](../../../integration/docs/UCIe全链路仿真计划与使用.md)：运行配置、AXI 波形和日志判读。
+- [接入与交付说明](../../../integration/docs/protocol-link.md)：补丁安装和依赖路径迁移。

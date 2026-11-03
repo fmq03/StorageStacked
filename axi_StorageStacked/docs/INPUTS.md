@@ -3,7 +3,7 @@
 [返回文档目录](README.md)。
 
 本文对应 `VERSION=1.0.0` 的源码接口。输出字段、实际测试结果以及本次改动清单见
-[OUTPUTS.md](OUTPUTS.md)。简明端口契约见 [INTERFACE.md](../INTERFACE.md)。
+[OUTPUTS.md](OUTPUTS.md)。简明端口契约见 [INTERFACE.md](../../integration/INTERFACE.md)。
 需要从空的测试文件开始开发时，见 [从零添加 SMOKE 测试](03-从零添加SMOKE测试.md)。
 
 ## 1. 本项目接收什么
@@ -33,7 +33,7 @@ JSON 是独立测试驱动的输入格式，存储模块本身没有 JSON 端口
 ## 2. 信号级输入
 
 以下方向均以存储侧 `storage_axi::AouBackend` 为参照。
-声明位于 [axi_signals.hh](../storage_axi/axi_signals.hh)。
+声明位于 [axi_signals.hh](../../integration/include/storage_axi/axi_signals.hh)。
 
 | 输入信号 | 位宽 | 含义与要求 |
 |---|---:|---|
@@ -95,7 +95,7 @@ lane = beat_address % 32
 ## 3. 独立运行的 JSON 输入
 
 入口为 [scripts/run.py](../scripts/run.py)，信号产生器为
-[examples/axi_storage.cc](../examples/axi_storage.cc) 中的 `FileMaster`。
+[examples/axi_storage.cc](../src/axi_storage.cc) 中的 `FileMaster`。
 
 ```bash
 # 在 axi_StorageStacked 仓库根目录执行
@@ -179,7 +179,7 @@ lane = beat_address % 32
 
 ### 3.3 C++ 集成时的配置对应关系
 
-`StorageConfig` 定义在 [storage_config.hh](../storage_axi/storage_config.hh)。
+`StorageConfig` 定义在 [storage_config.hh](../../integration/include/storage_axi/storage_config.hh)。
 `base/size/planes/replay` 与 JSON 同名；`standard/slots/channels/scale/queue/response_hold`
 分别对应 `memsim_standard/memsim_slots/memsim_channels/memsim_scale/memsim_queue/memsim_response_hold`。
 此外 `trace_dir` 必须设置为已创建、可写的结果目录；`memory_backend` 当前必须为 `memsim`。
@@ -236,7 +236,7 @@ AW=2、W=3、B=2、AR=4、R=7 次握手。每次 B/R 都主动施加反压。
 
 当前不能。`--input` 读取事务 JSON 的文件路径；`FileMaster` 再生成真实五通道握手。
 逐周期 CSV/VCD 回放尚无解析入口。上游已有信号时，通过 SystemC `Signals/MasterPorts`
-绑定公共端口，按 [INTERFACE.md](../INTERFACE.md) 处理时钟、复位和握手。
+绑定公共端口，按 [INTERFACE.md](../../integration/INTERFACE.md) 处理时钟、复位和握手。
 
 ### 两个 size 为什么不同？
 

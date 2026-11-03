@@ -1,6 +1,6 @@
 # Bridge RTL
 
-当前布局见 [组件入口](../README.md)；下文阶段结果保留自 gmx 原环境，当前原生平台接入仍待适配。独立 RTL 命令使用 `make -C components/bridge`，跨组件命令见 [联仿入口](../../../axi_StorageStacked/integration/bridge/README.md)。
+当前布局见 [组件入口](../README.md)；下文阶段结果保留自 gmx 原环境，当前原生平台接入仍待适配。独立 RTL 命令使用 `make -C components/bridge`，跨组件命令见 [联仿入口](../../../integration/tests/bridge_chain/README.md)。
 
 本目录实现 `AouTarget` 的链路终结职责，以及原 `MemSimBackend` 中与 burst
 展开、lane/mask 转换相关的协议适配职责。窗口检查、mem_sim C ABI 和时间推进仍由
@@ -81,10 +81,10 @@ SystemC/C++ transactor 承担，不属于 RTL。当前代码已经形成可由 V
 ```bash
 make -C components/bridge rtl-lint
 make -C components/bridge rtl-test
-./axi_StorageStacked/integration/bridge/run.sh rtl-memsim-test
-./axi_StorageStacked/integration/bridge/run.sh rtl-full-link
-./axi_StorageStacked/integration/bridge/run.sh rtl-diff
-RTL_BRIDGE=1 ./axi_StorageStacked/integration/bridge/run.sh mock-chain
+bash integration/run.sh bridge rtl-memsim-test
+bash integration/run.sh bridge rtl-full-link
+bash integration/run.sh bridge rtl-diff
+RTL_BRIDGE=1 bash integration/run.sh bridge mock-chain
 ```
 
 `rtl-test` 使用 Verilator C++ testbench，不链接 SystemC，因此不会引入第二套

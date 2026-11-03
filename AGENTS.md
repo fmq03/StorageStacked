@@ -1,6 +1,6 @@
 # StorageStacked 维护
 
-先读 README.md 和 docs/development.md；公共基础、组件、集成与平台分层放置。
+先读 README.md、docs/development.md 和 docs/layout.md；按目录归属规则放置公共基础、组件、集成与平台。
 组件不依赖兄弟组件；跨组件胶水与测试放在链路集成层。
 SystemC 按宿主选择，每个进程只用一套内核，保持 1 fs 时间基准。
 使用实际计算、数据与链路检查验收，不以退出码或文件存在代替。

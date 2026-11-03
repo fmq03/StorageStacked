@@ -34,7 +34,7 @@ vortex_StorageStacked/
 git clone https://github.com/hy2581/axi_StorageStacked.git
 git clone https://github.com/hy2581/vortex_StorageStacked.git
 cd vortex_StorageStacked
-./build.sh --storage ../axi_StorageStacked --jobs 12
+./build.sh --storage ../integration --jobs 12
 ```
 
 环境为 Linux x86-64；首次构建准备固定版本工具和平台。使用相对路径保存依赖位置，不使用 submodule。复制源码到新位置后重新执行 `build.sh`，脚本管理内部缓存。
@@ -129,14 +129,14 @@ Vortex 与 gem5 的宿主集成。
 
 ### 对外接口
 
-见 [接口说明](integration/storage.hh)；跨组件连接位于 `axi_StorageStacked/storage_axi/link`，源码与检查器路径由 `storage_manifest.json` 描述。
+见 [接口说明](integration/storage.hh)；跨组件连接位于 `integration/src/adapters`，源码与检查器路径由根 `integration/storage_manifest.json` 描述。
 
 ### 构建与测试
 
 在本目录执行；先按 [原生开发文档](../docs/development.md) 准备工具链及兼容的 SystemC。
 
 ```bash
-./build.sh --storage ../axi_StorageStacked --test
+./build.sh --storage ../integration --test
 cd user && ./run.sh smoke
 ```
 

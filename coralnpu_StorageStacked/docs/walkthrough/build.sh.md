@@ -44,7 +44,7 @@ flowchart LR
 在原仓库根目录执行：
 
 ```bash
-./build.sh --storage ../axi_StorageStacked --jobs 12
+./build.sh --storage ../integration --jobs 12
 ./build.sh --test
 cd user
 ./run.sh smoke
@@ -60,7 +60,7 @@ cd user
 
 ```bash
 ./build.sh --help
-./build.sh --storage ../axi_StorageStacked --jobs 4
+./build.sh --storage ../integration --jobs 4
 ./user/run.sh smoke
 ```
 

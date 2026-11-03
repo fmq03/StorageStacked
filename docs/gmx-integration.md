@@ -8,7 +8,7 @@
 - 保留 mem_sim 自刷新、写延迟统计及相关检查；保留 main 已有的在线 C ABI、临时文件和公共宿主适配。
 - 保留 UCIe 新增测试，并使用 main 的结果目录、动态测试计数和汇总检查。
 - 保留新增 Bridge 和 hif2mc 源码，按组件与集成层整理；具体构建和验证见各目录说明。
-- 原 `gem5_axi/rtl_aou_target.{cc,hh}` 保存在 `axi_StorageStacked/integration/bridge/native/`。该候选 transactor 尚未登记到公共运行 manifest，现有 AXI、Vortex 和 CoralNPU 仍使用 main 的默认后端。
+- 原 `gem5_axi/rtl_aou_target.{cc,hh}` 保存在 `integration/src/adapters/ucie_bridge/`。该候选 transactor 尚未加入默认运行源码目标，现有 AXI、Vortex 和 CoralNPU 仍使用 main 的默认后端。
 
 旧环境和平台脚本中的 RTL 选择参数，不能直接替代当前平台入口。后续接入需要显式处理模型构建、后端选择、宿主调度和端到端验证。本轮保留候选源码，未宣称这些接入已经完成。
 
@@ -40,4 +40,6 @@ Bridge 原文档中的旧平台验证记录属于原分支环境，不能作为�
 
 socket 首次因沙箱禁止 AF_UNIX 通信失败，在允许本地进程通信的环境中重跑通过；首次失败和成功日志均保留。验证产物放在调用方选择的 `results/gmx-integration-20261103/`，不纳入提交。
 
-这些结果不包含当前原生 Vortex/CoralNPU 的 RTL 后端接入。此 checkout 未重跑处理器完整回归、sanitizer 或 Docker 交付。
+上述 2026-11-03 结果不包含原生 Vortex/CoralNPU 的 RTL 后端接入；当日也未重跑处理器完整回归、sanitizer 或 Docker 交付。
+
+2026-11-04 的共享存储目录调整、当前入口与验证范围另见 [首版调整记录](../delivery/records/layout-adjustment-20261104.md)。目录归属以 [layout.md](layout.md) 为准。

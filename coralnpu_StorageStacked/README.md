@@ -42,7 +42,7 @@
 其余编译工具由脚本准备。将 `axi_StorageStacked` 与本仓库放在同一父目录，然后执行：
 
 ```bash
-./build.sh --storage ../axi_StorageStacked --jobs 12
+./build.sh --storage ../integration --jobs 12
 cd user
 ./run.sh smoke
 ./run.sh llm
@@ -167,14 +167,14 @@ CoralNPU 原生 RTL 与存储链路集成。
 
 ### 对外接口
 
-见 [接口说明](integration/storage.hh)；跨组件连接位于 `axi_StorageStacked/storage_axi/link`，源码与检查器路径由 `storage_manifest.json` 描述。
+见 [接口说明](integration/storage.hh)；跨组件连接位于 `integration/src/adapters`，源码与检查器路径由根 `integration/storage_manifest.json` 描述。
 
 ### 构建与测试
 
 在本目录执行；先按 [原生开发文档](../docs/development.md) 准备工具链及兼容的 SystemC。
 
 ```bash
-./build.sh --storage ../axi_StorageStacked --test
+./build.sh --storage ../integration --test
 cd user && ./run.sh smoke
 ```
 

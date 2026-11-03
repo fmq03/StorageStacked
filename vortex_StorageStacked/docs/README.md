@@ -14,7 +14,7 @@
 
 ## 命令在哪执行
 
-- 仓库根目录：`./build.sh --storage ../axi_StorageStacked --jobs 4`。
+- 仓库根目录：`./build.sh --storage ../integration --jobs 4`。
 - 仓库的 `user/`：`./run.sh smoke` 或 `./run.sh llm`。
 - 也可以从根目录执行 `./user/run.sh smoke`；配置和输出仍相对于所选任务目录。
 

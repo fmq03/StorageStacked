@@ -34,13 +34,13 @@ flowchart LR
 
 注册 `StorageBridge` SimObject，编译 `axi_master.cc`、`storage.cc`，加入公共存储头文件路径。
 
-UCIe 的 lane、速率、调制和周转预算由项目 JSON 转成编译定义；只作用于相关源文件。公共 AXI 存储源码由其自己的 `storage_axi/SConscript` 编译。两部分使用 gem5 自带的一套 SystemC。
+UCIe 的 lane、速率、调制和周转预算由项目 JSON 转成编译定义；只作用于相关源文件。公共 AXI 存储源码由其自己的 `integration/scons/SConscript` 编译。两部分使用 gem5 自带的一套 SystemC。
 
 ```mermaid
 flowchart LR
     A[项目 JSON 的 UCIe 配置] --> B[SConscript]
     B --> C[StorageBridge + AXI Master]
-    D[公共 storage_axi/SConscript] --> E[同参数的存储链路]
+    D[公共 integration/scons/SConscript] --> E[同参数的存储链路]
     C --> F[gem5.opt]
     E --> F
 ```

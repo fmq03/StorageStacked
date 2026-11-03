@@ -91,8 +91,8 @@ cmake -S axi_StorageStacked -B .cache/axi-manual \
 cmake --build .cache/axi-manual -j 4
 
 export STORAGE_BUILD_DIR="$PWD/.cache/axi-manual"
-export PYTHONPATH="$("$PYTHON_BIN" axi_StorageStacked/scripts/storage_manifest.py --pythonpath)"
-"$PYTHON_BIN" axi_StorageStacked/scripts/test.py
+export PYTHONPATH="$("$PYTHON_BIN" integration/python/storage_manifest.py --pythonpath):$PWD/axi_StorageStacked/scripts"
+"$PYTHON_BIN" axi_StorageStacked/tests/test.py
 ```
 
 这个例子默认从仓库源码构建 SystemC。使用外部安装时，在 CMake 配置中传入 `STORAGE_SYSTEMC_PREFIX` 和匹配的 `STORAGE_CXX_STANDARD`；头文件和库必须来自同一套安装，库可位于 `lib/` 或 `lib64/`。gem5 仍使用它自己的内核。更换工具链或 SystemC 时使用新的构建目录，避免复用旧 ABI 的缓存。
@@ -109,8 +109,8 @@ export PYTHONPATH="$("$PYTHON_BIN" axi_StorageStacked/scripts/storage_manifest.p
 
 ```bash
 ./axi_StorageStacked/run.sh test
-./vortex_StorageStacked/build.sh --storage ../axi_StorageStacked --test
-./coralnpu_StorageStacked/build.sh --storage ../axi_StorageStacked --test
+./vortex_StorageStacked/build.sh --storage ../integration --test
+./coralnpu_StorageStacked/build.sh --storage ../integration --test
 ```
 
 自配 AXI 使用上一节的直接测试命令。自配平台的验收应使用已经适配的环境入口。以新结果目录中的 `summary.json`、计算结果和原始协议检查判定成功；记录实际编译器、Python、SystemC、运行库来源及版本。当前脚本会生成 `environment.json` 保存部分身份信息，额外自配依赖需自行补充记录。

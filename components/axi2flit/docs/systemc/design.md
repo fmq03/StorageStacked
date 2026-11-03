@@ -2,7 +2,7 @@
 
 ## 1. 范围与模型形式
 
-项目实现请求发起侧桥 `Axi2Flit`、链路适配器 `UcieAouAdapter`、存储侧响应端 `AouTarget` 和简单突发内存 `SimpleBurstMemory`。除 `Axi2Flit` 外，这些模块位于链路集成层 [`axi_StorageStacked/storage_axi/link/`](../../../../axi_StorageStacked/storage_axi/link/)；全链路测试由 [`tb_full_link.cpp`](../../../../axi_StorageStacked/tests/link/tb_full_link.cpp) 实例化它们及 UcieLink。
+本组件实现请求发起侧桥 `Axi2Flit`。共享集成工程提供链路适配器 `UcieAouAdapter`、存储侧响应端 `AouTarget`，位于 [`integration/src/adapters/`](../../../../integration/src/adapters)；参考内存 `SimpleBurstMemory` 位于 [tests/support](../../../../integration/tests/support)。协议链路测试由 [`tb_full_link.cpp`](../../../../integration/tests/protocol_link/tb_full_link.cpp) 实例化它们及 UcieLink。
 
 ```text
 SoC AXI 主机 / 测试激励
@@ -132,4 +132,4 @@ RP 表示链路资源平面，不代表独立存储器。单 RP 配置下请求�
 
 桥本地复位清空消息队列、写路由、credit事件、顺序表及打包/解包状态，随后重新发布容量。本地复位测试要求对端同步清理事务；全链路只支持启动协调，运行期间复位需要重建完整链路。
 
-AXI 端口不提供额外的接口激活/停用握手；UcieLink 已有链路训练和状态输出，两者不是同一层次。项目未实现运行期间速率切换、完整 QoS 策略、真实 DRAM 控制器及引脚时序。简单内存不执行独占语义。验证范围、性能判据及结果适用条件见[验证文档](verification.md)，共同配置和接入验收见[联仿交接约定](../../../../axi_StorageStacked/docs/全链路联合仿真接入指南.md#11-联仿交接约定)。
+AXI 端口不提供额外的接口激活/停用握手；UcieLink 已有链路训练和状态输出，两者不是同一层次。项目未实现运行期间速率切换、完整 QoS 策略、真实 DRAM 控制器及引脚时序。简单内存不执行独占语义。验证范围、性能判据及结果适用条件见[验证文档](verification.md)，共同配置和接入验收见[联仿交接约定](../../../../integration/docs/全链路联合仿真接入指南.md#11-联仿交接约定)。

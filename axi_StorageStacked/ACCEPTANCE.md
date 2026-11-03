@@ -23,6 +23,6 @@
 
 新增测试可参考 [SMOKE 教程](docs/03-从零添加SMOKE测试.md) 和 `examples/edge_cases.json`。边界示例不自动计入上述八场景验收。
 
-模型范围与 AXI 子集见 [README.md](README.md) 和 [INTERFACE.md](INTERFACE.md)。PHY/DFI 为行为模型；验收覆盖当前仿真功能和时序反馈。
+模型范围与 AXI 子集见 [README.md](README.md) 和 [INTERFACE.md](../integration/INTERFACE.md)。PHY/DFI 为行为模型；验收覆盖当前仿真功能和时序反馈。
 
 历史验证的关键数值与方法集中保存在 [输出与验证说明](docs/OUTPUTS.md)，历史结果目录已移出项目树。当前结论以本次新生成的结果为准。

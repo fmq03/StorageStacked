@@ -1,6 +1,6 @@
 # HIF → mem_sim 独立集成
 
-本目录将通用 HIF 适配器连接到真实 `mem_sim::MemorySystem`。具体后端、实例装配、跨组件测试和示例归此处；[通用组件](../../../components/hif2mc/README.md)不依赖内存模型。
+本目录拥有 HIF 与真实 `mem_sim::MemorySystem` 的联合测试和示例。可复用后端位于 `integration/src/adapters/hif_memsim/`，公开头位于 `integration/include/hif2mc/`，构建目标由 `integration/cmake/hif_memsim.cmake` 提供；[通用组件](../../../components/hif2mc/README.md)不依赖内存模型。
 
 ## 环境与入口
 
@@ -9,15 +9,15 @@
 使用仓库固定工具链：
 
 ```bash
-./axi_StorageStacked/integration/hif_memsim/run.sh test
-./axi_StorageStacked/integration/hif_memsim/run.sh run
-HIF2MC_VERILATOR_DEMO=ON ./axi_StorageStacked/integration/hif_memsim/run.sh test
+bash integration/run.sh hif test
+bash integration/run.sh hif run
+HIF2MC_VERILATOR_DEMO=ON bash integration/run.sh hif test
 ```
 
 自备环境可直接配置 CMake，不运行环境脚本：
 
 ```bash
-cmake -S axi_StorageStacked/integration/hif_memsim -B .cache/hif-memsim \
+cmake -S integration/tests/hif_memsim -B .cache/hif-memsim \
   -DCMAKE_CXX_COMPILER=/path/to/c++ -DHIF2MC_VERILATOR_DEMO=ON
 cmake --build .cache/hif-memsim --parallel 4
 ctest --test-dir .cache/hif-memsim -R '^hif2mc_' --output-on-failure

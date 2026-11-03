@@ -7,7 +7,7 @@
 ## 输入与输出
 
 输入为 `--storage`、`--jobs`、`--test`，以及内部路径配置。
-`--storage` 必须是相对于仓库根目录的路径，并且能找到公共项目的 `storage_axi/storage_config.hh`。
+`--storage` 必须是相对于仓库根目录的路径，并且能找到公共项目的 `integration/include/storage_axi/storage_config.hh`。
 `--jobs` 支持 1..256，设置编译并行度。
 
 输出为 gem5/Vortex/公共存储组成的平台，以及 smoke、llm 的 `host.elf`、`program.elf`、`program.vxbin`。
@@ -43,7 +43,7 @@ flowchart LR
 在原仓库根目录执行：
 
 ```bash
-./build.sh --storage ../axi_StorageStacked --jobs 12
+./build.sh --storage ../integration --jobs 12
 ./build.sh --test
 cd user
 ./run.sh smoke
@@ -59,7 +59,7 @@ cd user
 
 ```bash
 ./build.sh --help
-./build.sh --storage ../axi_StorageStacked --jobs 4
+./build.sh --storage ../integration --jobs 4
 ./user/run.sh smoke
 ```
 

@@ -4,7 +4,7 @@
 
 本篇用“改一个输入，再检查结果”的方式串起配置、源码、编译和验收。
 `user` 是实际目录名，命令里使用小写。先按 [环境配置说明](01-用户环境配置说明.md)
-完成根目录的 `./build.sh --storage ../axi_StorageStacked --jobs 4`。
+完成根目录的 `./build.sh --storage ../integration --jobs 4`。
 
 ## 1. 三类文件各做什么
 

@@ -146,4 +146,4 @@ FH 字节 0 保存序号低 8 位，字节 1 的 bit0 表示重放标志。两�
 
 这些 FIFO 本身表达接受和背压。成功写入仅表示该项被队列接收；内存响应表示后端达到约定的完成点，随后还要经过链路和 AXI 响应握手。后端保持同方向、同 RP、同 ID 的完成顺序，读响应聚合整笔突发。上表后端入口必须提供相同 C++ 类型，不同模型的 Request/Response 需经包装层转换。
 
-链路状态为 Reset/Training 时停止接受新帧，Active/Degraded 时允许传输。启动时训练完成后释放桥和响应端复位。链路不提供运行期间的统一复位接口，因而不支持单端热复位。配置、对外 AXI 字段和存储语义见[设计文档](design.md)，交付路径设置见[接入说明](../../../../axi_StorageStacked/storage_axi/link/README.md)。
+链路状态为 Reset/Training 时停止接受新帧，Active/Degraded 时允许传输。启动时训练完成后释放桥和响应端复位。链路不提供运行期间的统一复位接口，因而不支持单端热复位。配置、对外 AXI 字段和存储语义见[设计文档](design.md)，交付路径设置见[接入说明](../../../../integration/docs/protocol-link.md)。

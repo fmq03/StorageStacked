@@ -1,6 +1,6 @@
 # Bridge：UCIe 链路 ↔ 堆叠存储之间的协议转换与适配层
 
-本目录保存跨组件联仿适配层、独立测试和 C++ 参考。RTL 本体位于
+本目录拥有 Bridge 链路测试的构建与运行场景。可复用适配由 `integration/src/adapters/` 拥有，C++ 参考与 socket 激励由 `integration/tests/support/bridge/` 拥有。RTL 本体位于
 [components/bridge](../../../components/bridge/README.md)。当前独立验证路径为：
 
 ```text
@@ -8,8 +8,10 @@ AXI 驱动 → AXI2Flit → UCIe → C++ AouTarget 或 RTL Bridge → mem_sim
 ```
 
 main 的公共 AXI、Vortex 和 CoralNPU 运行入口仍使用原后端。候选
-`native/rtl_aou_target.{cc,hh}` 尚未登记到运行 manifest；原生处理器接入留待后续验证。
+`integration/src/adapters/ucie_bridge/rtl_aou_target.{cc,hh}` 尚未加入默认运行源码目标；原生处理器接入留待后续验证。
 本目录中的 socket 流量源用于独立验证。
+
+按激励来源和测试范围选择入口，见[运行与调试地图](../../../docs/run-map.md)。此处只维护场景编排与 testbench；共用适配和测试支持通过构建路径引用，不再各复制一套实现。
 
 RTL Bridge 是 **UCIe/AoU 协议域到内存控制器事务域**的终结与转换层。它负责 FDI
 PLP 收发、AoU 消息编解码、credit、请求与写数据配对、burst 展开与 32B 边界事务
@@ -17,11 +19,14 @@ PLP 收发、AoU 消息编解码、credit、请求与写数据配对、burst 展
 MC `valid/ready` 请求/响应流，不是 AXI，也不包含 DRAM 调度、DFI、PHY 或物理链路
 CRC/重放。
 
-`RtlAouTarget`/联仿 transactor 把 MC 信号转换成现有 `SimpleMemRequest`，复用
-`MemSimBackend` 完成地址窗口检查、C ABI 调用和 mem_sim 时间推进。这一层是仿真
-接缝，不属于最终 Bridge RTL。原 `AouTarget + MemSimBackend` 路径继续保留为 C++
-黄金参考；`Gem5AxiAgent` 和 AF_UNIX socket 路径只用于独立验证，不是正式 gem5
-原生链路的一部分。
+当前独立 RTL 联仿由 `RtlBridgeSystemC` 包装 Verilated RTL，并直接使用
+`bridge::MemBackend` 将 MC 请求送到真实 mem_sim、推进时间和回送完成响应。
+C++ 参考路径则是 `AouTarget → 测试支持 MemSimBackend → MemBackend → mem_sim`。
+两条路径使用同一套 AXI testbench 和独立参考数据进行检查。
+
+候选 `integration/src/adapters/ucie_bridge/RtlAouTarget` 把 MC 信号转成公共 `SimpleMemRequest`，准备复用主链路
+通过在线 C ABI 连接内存的后端；该候选尚未接入。`Gem5AxiAgent` 和 AF_UNIX socket
+路径用于独立验证。
 
 RTL 模块和历史实施说明见 [RTL 说明](../../../components/bridge/rtl/README.md)
 与 [实施计划](../../../components/bridge/docs/RTL_IMPLEMENTATION_PLAN.md)。
@@ -51,7 +56,7 @@ storage_bridge_top
 
 ## 依赖和环境
 
-源码与 include 路径由 `axi_StorageStacked/storage_manifest.json` 提供；直接使用
+源码与 include 路径由 `integration/storage_manifest.json` 提供；直接使用
 当前 AXI2Flit、UCIe、公共协议头和集成层。`scripts/vendor.sh` 仅检查依赖，
 不复制源码，也不应用已过时的 AoU 补丁。
 
@@ -60,14 +65,14 @@ storage_bridge_top
 RTL 目标另需 Verilator。固定工具链入口如下，也可自行准备环境后直接调用 Make：
 
 ```bash
-./axi_StorageStacked/integration/bridge/run.sh test
-./axi_StorageStacked/integration/bridge/run.sh rtl-test
-./axi_StorageStacked/integration/bridge/run.sh rtl-memsim-test
-./axi_StorageStacked/integration/bridge/run.sh full-link-all
-./axi_StorageStacked/integration/bridge/run.sh rtl-full-link
-./axi_StorageStacked/integration/bridge/run.sh rtl-diff
-./axi_StorageStacked/integration/bridge/run.sh mock-chain
-RTL_BRIDGE=1 ./axi_StorageStacked/integration/bridge/run.sh mock-chain
+bash integration/run.sh bridge test
+bash integration/run.sh bridge rtl-test
+bash integration/run.sh bridge rtl-memsim-test
+bash integration/run.sh bridge full-link-all
+bash integration/run.sh bridge rtl-full-link
+bash integration/run.sh bridge rtl-diff
+bash integration/run.sh bridge mock-chain
+RTL_BRIDGE=1 bash integration/run.sh bridge mock-chain
 ```
 
 入口加载仓库私有工具链。涉及 SystemC 的目标复用公共选择入口；

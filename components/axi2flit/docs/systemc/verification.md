@@ -2,7 +2,7 @@
 
 ## 1. 验证环境与入口
 
-测试使用 C++17、SystemC 和 2ns AXI 时钟。默认数据宽度 256 位，回归覆盖 256/512/1024 位。链路依赖和路径设置见[接入说明](../../../../axi_StorageStacked/storage_axi/link/README.md)。
+测试使用 C++17、SystemC 和 2ns AXI 时钟。默认数据宽度 256 位，回归覆盖 256/512/1024 位。链路依赖和路径设置见[接入说明](../../../../integration/docs/protocol-link.md)。
 
 本页描述现有测试的覆盖与判据，端口契约见[SoC 接口表](../SoC侧接口对接表.md)和[存储接口表](../存储侧接口对接表.md)。现有全链路命令固定使用 BFM 与简单内存，不能据此声称尚未接入的主机和存储模型已完成验收。
 
@@ -13,7 +13,7 @@ make preflight
 make -C systemc report
 ```
 
-依赖 UCIe 的适配器、链路单元和完整链路测试（`adapter`、`ucie-unit`、`full-link-*`）属于链路集成层，在 `axi_StorageStacked/` 下用 `./run.sh link-test` 运行，见[全链路使用说明](../../../../axi_StorageStacked/docs/UCIe全链路仿真计划与使用.md)。
+依赖 UCIe 的适配器、链路单元和完整链路测试（`adapter`、`ucie-unit`、`full-link-*`）属于链路集成层，在 `axi_StorageStacked/` 下用 `./run.sh link-test` 运行，见[全链路使用说明](../../../../integration/docs/UCIe全链路仿真计划与使用.md)。
 
 `preflight` 包含桥功能、消息黄金向量、帧格式、边界、参数化和桥性能回归。实际 UcieLink 与存储的联合测试在链路集成层单独运行。命令以非零退出码表示失败；单个用例通过不能代替最终汇总。
 
@@ -119,7 +119,7 @@ PERF-5 还要求往返增量与配置 TAT 的偏差不超过 2ns、读吞吐保�
 
 ## 5. 产物与波形判读
 
-`systemc/sim/perf_report.txt` 保存桥性能汇总。全链路测试在 `axi_StorageStacked/tests/link/sim/` 为每个配置生成独立的 `full_link_<位宽>_rp<数量>[_stress][_replay].csv/.vcd`，`full-link-all` 同时保存 `.log`。
+`systemc/sim/perf_report.txt` 保存桥性能汇总。全链路测试在 `integration/tests/protocol_link/sim/` 为每个配置生成独立的 `full_link_<位宽>_rp<数量>[_stress][_replay].csv/.vcd`，`full-link-all` 同时保存 `.log`。
 
 ```bash
 cd axi_StorageStacked
@@ -132,7 +132,7 @@ gtkwave tests/link/sim/full_link_256_rp1.vcd
 
 先检查 TC2 的 AW、W、B、AR、R 各一次握手，数据读回一致；再检查 TC3 的拍数为 LEN+1，仅末拍 LAST=1；TC11 中 VALID=1、READY=0 时完整数据须保持不变。计数以时钟上升沿的 VALID 与 READY 同时为 1 为准，不能按电平持续时间计数。
 
-CSV 只记录握手事件，数据字符串最右侧对应字节通道 0。W 行地址为原 AW 突发首地址，R 行地址由已接受 AR 和拍号推导，B 行地址为 0；这些地址不是额外的 W/B/R 引脚。重复 ID 按对应方向的在途队列匹配，不能当作全局唯一编号。具体命令和信号分组见[全链路使用说明](../../../../axi_StorageStacked/docs/UCIe全链路仿真计划与使用.md)。
+CSV 只记录握手事件，数据字符串最右侧对应字节通道 0。W 行地址为原 AW 突发首地址，R 行地址由已接受 AR 和拍号推导，B 行地址为 0；这些地址不是额外的 W/B/R 引脚。重复 ID 按对应方向的在途队列匹配，不能当作全局唯一编号。具体命令和信号分组见[全链路使用说明](../../../../integration/docs/UCIe全链路仿真计划与使用.md)。
 
 ## 6. 验证边界
 
@@ -151,4 +151,4 @@ CSV 只记录握手事件，数据字符串最右侧对应字节通道 0。W 行
 
 先分别运行“新主机＋简单内存”和“原 BFM＋新后端”，再连接两端。已有 BFM 的窗口、初值和简单内存专用计数应按新配置调整；它不能不加修改地证明任意程序的数据语义。真实主机没有覆盖的长 burst、窄访问、错误和背压场景由合成测试补齐。
 
-验收记录应包含提交号、构建参数、运行配置、最终日志、AXI VCD/CSV、独立数据检查及退出码。各层编号、时间和计数的关联方式见[联仿交接约定](../../../../axi_StorageStacked/docs/全链路联合仿真接入指南.md#11-联仿交接约定)。本节是新增模型的验收要求，当前不存在自动运行这些新模型的 make 目标。
+验收记录应包含提交号、构建参数、运行配置、最终日志、AXI VCD/CSV、独立数据检查及退出码。各层编号、时间和计数的关联方式见[联仿交接约定](../../../../integration/docs/全链路联合仿真接入指南.md#11-联仿交接约定)。本节是新增模型的验收要求，当前不存在自动运行这些新模型的 make 目标。

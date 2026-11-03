@@ -8,6 +8,10 @@ gem5/Vortex → TLM/AXI 适配器 ────────────┼→ AXI
 CoralNPU RTL → 原生请求/AXI 适配器 ──────┘                        响应沿原路返回
 ```
 
+按用途选择入口、区分组件自测与联合调试，先看[运行与调试地图](docs/run-map.md)。
+
+目录所有权与依赖规则统一见 [layout.md](docs/layout.md)。共享存储系统由根 `integration/` 拥有，三个运行工程直接使用它。
+
 ## 模块
 
 | 模块 | 职责 | 文档 | 测试入口 |
@@ -17,13 +21,14 @@ CoralNPU RTL → 原生请求/AXI 适配器 ──────┘               
 | UCIe | 双向链路、重试与 PHY 行为模型 | [说明](components/ucie-model/README.md) | `make validate` |
 | Bridge RTL | AoU FDI 与 MC 请求/响应转换 | [说明](components/bridge/README.md) | `make rtl-test` |
 | HIF 适配器 | 按周期 HIF 行为与抽象后端接口 | [说明](components/hif2mc/README.md) | CTest |
-| AXI 链路集成 | 独立驱动、接线和跨层验证 | [说明](axi_StorageStacked/README.md) | `./axi_StorageStacked/run.sh test` |
+| 共享存储集成 | 链路装配、适配和跨模型验证 | [说明](integration/README.md) | `bash integration/run.sh help` |
+| 独立 AXI 驱动 | JSON 激励、独立运行和应用验收 | [说明](axi_StorageStacked/README.md) | `./axi_StorageStacked/run.sh test` |
 | Vortex/gem5 | 主机、GPU 和公共存储联合运行 | [说明](vortex_StorageStacked/README.md) | `./vortex_StorageStacked/build.sh --test` |
 | CoralNPU | NPU RTL 与公共存储联合运行 | [说明](coralnpu_StorageStacked/README.md) | `./coralnpu_StorageStacked/build.sh --test` |
 
 负责人以各模块 README 和维护者确认为准。
 
-[Bridge 独立联仿](axi_StorageStacked/integration/bridge/README.md)与 [HIF→mem_sim 集成](axi_StorageStacked/integration/hif_memsim/README.md)使用单独入口；现有处理器运行链路尚未切换到这两个候选模块。分支处理范围见 [gmx 整合说明](docs/gmx-integration.md)。
+[Bridge 独立联仿](integration/tests/bridge_chain/README.md)与 [HIF→mem_sim 集成](integration/tests/hif_memsim/README.md)使用单独入口；现有处理器运行链路尚未切换到这两个候选模块。分支处理范围见 [gmx 整合说明](docs/gmx-integration.md)。
 
 ## 原生开发
 
@@ -31,8 +36,8 @@ CoralNPU RTL → 原生请求/AXI 适配器 ──────┘               
 ./axi_StorageStacked/run.sh setup
 ./axi_StorageStacked/run.sh build
 ./axi_StorageStacked/run.sh test
-./vortex_StorageStacked/build.sh --storage ../axi_StorageStacked --test
-./coralnpu_StorageStacked/build.sh --storage ../axi_StorageStacked --test
+./vortex_StorageStacked/build.sh --storage ../integration --test
+./coralnpu_StorageStacked/build.sh --storage ../integration --test
 ```
 
 独立运行使用各入口自己的配置和 SystemC 环境。Vortex 使用 gem5 内置 SystemC；CoralNPU 和独立链路可选择兼容的 Accellera 环境，同一进程只使用同一套内核。

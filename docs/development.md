@@ -2,15 +2,15 @@
 
 手动准备环境前，先读[开发环境需求与手动配置](../common/toolchain/README.md)，确认基础工具、平台 SDK、原生运行库要求和现有入口的路径约定。
 
-公共基础、组件模型、链路集成和处理器平台分层放置。组件不能依赖兄弟组件；跨组件胶水与全链路测试归链路集成层。与模块格式相关的检查器归模块；不被构建和验收依赖的辅助工具归 `tools/`。
+目录归属和依赖方向统一见 [layout.md](layout.md)。组件内部实现与自测由组件拥有；共享装配、跨模型适配和联调由根 integration 拥有；各运行工程拥有激励、宿主和应用验收。根 tools 提供全仓库维护命令，可由总验收调用。
 
-`common/` 保留 SystemC 提供方选择、工具链、通用验证机制和共享协议接口；AXI manifest 的 CMake 读取器位于 `axi_StorageStacked/cmake/`。
+`common/` 保留 SystemC 提供方选择、工具链、通用验证机制和共享协议接口。共享存储 manifest 及其 Python/CMake/SCons 消费方由 integration 拥有，运行工程直接消费共享目标。
 
 基础工具链使用仓库锁定版本，安装可以保持各自独立。SystemC 由宿主或独立调试入口选择，不统一版本或安装位置；库与其使用方的编译器 ABI、C++ 标准和关键宏必须匹配，每个进程只有一套内核，时间基准 1 fs。
 
 每个模块 README 应写明职责、对外接口、构建与测试、文档目录及负责人。模块测试位置由维护者决定；输出目录由调用方指定或加入忽略规则。
 
-新增独立开发入口为 `axi_StorageStacked/integration/bridge/run.sh` 与 `axi_StorageStacked/integration/hif_memsim/run.sh`。它们复用现有工具链和路径 manifest；通用 RTL/HIF 组件不依赖内存或平台组件。当前顶层验收仍覆盖原运行链路，新增模块通过各自入口验证，处理器 RTL 后端接入见 [gmx 整合范围](gmx-integration.md)。
+共享联调入口为 `bash integration/run.sh bridge <目标>` 与 `bash integration/run.sh hif <动作>`。它们复用现有工具链和路径 manifest；通用 RTL/HIF 组件不依赖内存或平台组件。当前顶层验收仍覆盖原运行链路，新增模块通过各自入口验证，处理器 RTL 后端接入见 [gmx 整合范围](gmx-integration.md)。
 
 目录移动与逻辑修改分开审阅，保持可恢复的基线和变更记录。任何提交、推送与发布都服从用户当前授权。
 
@@ -25,15 +25,15 @@
 ./axi_StorageStacked/run.sh build
 ./axi_StorageStacked/run.sh smoke
 ./axi_StorageStacked/run.sh test
-./vortex_StorageStacked/build.sh --storage ../axi_StorageStacked --test
-./coralnpu_StorageStacked/build.sh --storage ../axi_StorageStacked --test
+./vortex_StorageStacked/build.sh --storage ../integration --test
+./coralnpu_StorageStacked/build.sh --storage ../integration --test
 ```
 
 `common/toolchain/conda-linux-64.lock` 是基础工具版本的唯一锁文件；`SS_TOOLCHAIN_PREFIX` 可复用已匹配的安装，`SS_OFFLINE=1` 要求已有完整包缓存。平台的 setup 继续管理各自 SDK、Bazel 与上游依赖。
 
 ## 选择 SystemC
 
-AXI 默认从自身 third_party/systemc 构建 2.3.1。外部安装必须同时提供匹配的 include 和 lib/libsystemc；显式错误直接终止。切换环境建议使用新的 `STORAGE_BUILD_DIR`：
+独立运行默认从 common/third_party/systemc 构建 2.3.1。外部安装必须同时提供匹配的 include 和 lib/libsystemc；显式错误直接终止。切换环境建议使用新的 `STORAGE_BUILD_DIR`：
 
 ```bash
 export STORAGE_SYSTEMC_PREFIX=/absolute/path/to/systemc
@@ -51,16 +51,16 @@ CoralNPU 使用同样两个 SystemC 参数，runner 缓存区分提供方与标�
 
 ```bash
 source common/toolchain/env.sh
-export SYSTEMC_HOME=$(./axi_StorageStacked/run.sh systemc-prefix)
+export SYSTEMC_HOME=$(bash common/toolchain/systemc-prefix.sh)
 export SYSTEMC_CXX_STANDARD=17
 make -C components/axi2flit CXX="$CXX" SYSTEMC_HOME="$SYSTEMC_HOME" SYSTEMC_CXX_STANDARD="$SYSTEMC_CXX_STANDARD" preflight
 make -C components/ucie-model CXX="$CXX" SYSTEMC_HOME="$SYSTEMC_HOME" SYSTEMC_CXX_STANDARD="$SYSTEMC_CXX_STANDARD" validate
-./axi_StorageStacked/run.sh link-test preflight
+bash integration/run.sh protocol preflight
 ```
 
-`./axi_StorageStacked/run.sh systemc-prefix` 确保 AXI 构建完成，并在标准输出只返回 SystemC 前缀。默认可重建 `.cache/systemc-debug`；显式 `SYSTEMC_HOME` 或 `STORAGE_SYSTEMC_PREFIX` 优先，错误安装直接失败，不回退；两者同时设置时必须是同一安装，PREFIX 与 TARGET 仍互斥。
+`bash common/toolchain/systemc-prefix.sh` 只选择或构建独立 SystemC，不依赖 AXI 应用。默认按编译器和 C++ 标准导出到 `.cache/systemc-debug/<变体>`；显式 SYSTEMC_HOME 或 STORAGE_SYSTEMC_PREFIX 优先，错误安装直接失败。两者同时设置时必须指向同一安装；宿主 CMake target 不能导出为独立前缀。AXI 的 systemc-prefix 保留为转交入口。
 
-`./accept.sh` 通过该入口选择组件自测内核，读取 AXI2Flit、UCIe 和 mem_sim 的实际测试 summary；需要 `passed: true` 且 `executed == expected`。组件证据写到新建的 `results/components-*/`，每次子测试日志保留在 `runs/` 下。mem_sim 使用实际 CTest JUnit 结果；缺少 clang++-18 时 sanitizer 明确跳过。组件测试与宿主程序保持各自独立的进程和内核。
+`./accept.sh` 通过公共提供方选择组件自测内核，读取 AXI2Flit、UCIe 和 mem_sim 的实际测试 summary；需要 `passed: true` 且 `executed == expected`。组件证据写到新建的 `results/components-*/`，每次子测试日志保留在 `runs/` 下。mem_sim 使用实际 CTest JUnit 结果；缺少 clang++-18 时 sanitizer 明确跳过。组件测试与宿主程序保持各自独立的进程和内核。
 
 ## 调试与结果
 

@@ -329,7 +329,7 @@ tools/            验证和统计工具
 
 ### 对外接口
 
-见 [接口说明](integration/README.md)；跨组件连接位于 `axi_StorageStacked/storage_axi/link`，源码与检查器路径由 `storage_manifest.json` 描述。
+见 [接口说明](integration/README.md)；跨组件连接位于 `integration/src/adapters`，源码与检查器路径由根 `integration/storage_manifest.json` 描述。
 
 ### 构建与测试
 
