@@ -120,6 +120,14 @@ class CoreMiniAxiWrapper {
         wfi_(&core_.io_wfi) {}
   ~CoreMiniAxiWrapper() = default;
 
+#ifdef CORALNPU_MODEL
+  bool SetTcmLatency(unsigned itcm, unsigned dtcm) {
+    core_.io_itcm_wait = itcm - 1;
+    core_.io_dtcm_wait = dtcm - 1;
+    return core_.io_itcm_wait + 1u == itcm && core_.io_dtcm_wait + 1u == dtcm;
+  }
+#endif
+
   void Reset() {
     core_.io_aresetn = 1;
     context_->timeInc(1);

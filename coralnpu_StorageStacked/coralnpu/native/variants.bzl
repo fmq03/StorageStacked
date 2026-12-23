@@ -1,9 +1,13 @@
 """Build one native RTL model using the upstream Chisel/Verilator rules."""
 load("//rules:chisel.bzl", "chisel_cc_library")
 
-def npu_variant(itcm, dtcm, l0):
+def npu_variant(itcm, dtcm, l0, l0_kib = 1):
     name = "i%d-d%d-l0%d" % (itcm, dtcm, int(l0))
     base = "StorageNpuL0" + ("On" if l0 else "Off")
+    # Preserve the default target names. Each larger L0 has its own RTL and library.
+    if l0 and l0_kib > 1:
+        name += "-c%dk" % l0_kib
+        base += "%dKiB" % l0_kib
     if itcm == 8 and dtcm == 32:
         module = base + "Axi"
     elif itcm == 1024 and dtcm == 1024:
@@ -21,9 +25,9 @@ def npu_variant(itcm, dtcm, l0):
             "--moduleName=" + base, "--useAxi", "--fetchDataBits=128", "--lsuDataBits=128",
             "--enableRvv=True", "--enableFloat=True", "--enableZfbfmin=True",
             "--enableVectorBf16=True", "--enableVerification=True",
-            "--enableFetchL0=" + str(l0),
+            "--enableFetchL0=" + str(l0), "--enableItcmWait=True", "--enableDtcmWait=True",
             "--itcmSizeKBytes=" + str(itcm), "--dtcmSizeKBytes=" + str(dtcm),
-        ],
+        ] + (["--fetchCacheBytes=" + str(1024 * l0_kib)] if l0 and l0_kib > 1 else []),
         vopts = [
             "-DTB_SUPPORT", "-DVLEN_128", "-DZVE32F_ON",
             "-Wno-WIDTH", "-Wno-CASEINCOMPLETE", "-Wno-LATCH", "-Wno-SIDEEFFECT",

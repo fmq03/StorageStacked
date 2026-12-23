@@ -49,6 +49,7 @@ class Core(p: Parameters, moduleName: String) extends Module with RequireAsyncRe
 
     // Bus between core and instruction memories.
     val ibus = new IBusIO(p)
+    val itcm_wait = Option.when(p.enableItcmWait)(Input(UInt(8.W)))
     // Bus between core and data memories.
     val dbus = new DBusIO(p)
     // Bus between core and and external memories or peripherals.
@@ -70,6 +71,7 @@ class Core(p: Parameters, moduleName: String) extends Module with RequireAsyncRe
   // Scalar Core outputs.
   io.csr <> score.io.csr
   io.ibus <> score.io.ibus
+  score.io.itcm_wait.zip(io.itcm_wait).foreach { case (dst, src) => dst := src }
   io.ebus <> score.io.ebus
   io.halted             := score.io.halted
   io.fault              := score.io.fault
@@ -103,6 +105,12 @@ object EmitCore extends App {
   for (arg <- args) {
     if (arg.startsWith("--enableFetchL0")) {
       p.enableFetchL0 = arg.split("=")(1).toBoolean
+    } else if (arg.startsWith("--fetchCacheBytes=")) {
+      p.fetchCacheBytes = arg.split("=")(1).toInt
+    } else if (arg.startsWith("--enableItcmWait")) {
+      p.enableItcmWait = arg.split("=")(1).toBoolean
+    } else if (arg.startsWith("--enableDtcmWait")) {
+      p.enableDtcmWait = arg.split("=")(1).toBoolean
     } else if (arg.startsWith("--moduleName")) {
       moduleName = arg.split("=")(1)
     } else if (arg.startsWith("--fetchDataBits")) {

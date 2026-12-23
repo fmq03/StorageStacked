@@ -43,6 +43,8 @@ class CoreAxi(p: Parameters, coreModuleName: String) extends RawModule {
     val debug = Option.when(p.shouldExposeDebugPorts)(new DebugIO(p))
     val dm    = new DebugModuleIO(p)
     val te    = Input(Bool())
+    val itcm_wait = Option.when(p.enableItcmWait)(Input(UInt(8.W)))
+    val dtcm_wait = Option.when(p.enableDtcmWait)(Input(UInt(8.W)))
   })
   dontTouch(io)
 
@@ -127,6 +129,7 @@ class CoreAxi(p: Parameters, coreModuleName: String) extends RawModule {
       "Debug port presence mismatch between CoreAxi and Core"
     )
     io.debug.zip(core.io.debug).foreach { case (ioDebug, coreDebug) => ioDebug <> coreDebug }
+    core.io.itcm_wait.zip(io.itcm_wait).foreach { case (dst, src) => dst := src }
     // Tie-offs (no cache to flush)
     core.io.dflush.ready := true.B
     core.io.iflush.ready := true.B
@@ -215,8 +218,19 @@ class CoreAxi(p: Parameters, coreModuleName: String) extends RawModule {
     dtcmWrapper.io.sram.readData := dtcm.io.rdata
     val dtcmArbiter = Module(new FabricArbiter(p, tcmPortCount))
     dtcmArbiter.io.port <> dtcmWrapper.io.fabric
+    // Only core reads wait. Issue one SRAM read on the handshake so that
+    // the LSU still receives its data one cycle later, even on consecutive loads.
+    val dtcmRead = core.io.dbus.valid && !core.io.dbus.write
+    val dtcmHold = io.dtcm_wait.map { extra =>
+      withClockAndReset(cg.io.clk_o, core_reset) {
+        val waited = RegInit(0.U(8.W))
+        val hold = dtcmRead && (waited < extra)
+        waited := Mux(hold, waited + 1.U, 0.U)
+        hold
+      }
+    }.getOrElse(false.B)
     dtcmArbiter.io.source(0).readDataAddr := MakeValid(
-      core.io.dbus.valid && !core.io.dbus.write,
+      dtcmRead && !dtcmHold,
       core.io.dbus.addr
     )
     dtcmArbiter.io.source(0).writeDataAddr := MakeValid(
@@ -226,7 +240,7 @@ class CoreAxi(p: Parameters, coreModuleName: String) extends RawModule {
     dtcmArbiter.io.source(0).writeDataBits := core.io.dbus.wdata
     dtcmArbiter.io.source(0).writeDataStrb := core.io.dbus.wmask
     core.io.dbus.rdata                     := dtcmArbiter.io.source(0).readData.bits
-    core.io.dbus.ready                     := true.B // Can always read/write TCM
+    core.io.dbus.ready                     := !dtcmHold
 
     // Connect TCMs and CSR into fabric
     val fabricMux = Module(new FabricMux(p, memoryRegions))

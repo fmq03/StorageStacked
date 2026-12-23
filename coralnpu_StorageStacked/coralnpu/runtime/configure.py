@@ -18,10 +18,14 @@ def validate(c):
     keys(c, 'program npu axi ucie memsim simulation', 'project')
     n=c['npu']
     if not isinstance(n,dict):raise ValueError('npu must be an object')
-    optional={'fetch_l0_enabled','itcm_kib','dtcm_kib'}
+    optional={'fetch_l0_enabled':False,'fetch_l0_kib':1,'itcm_kib':8,'dtcm_kib':32,
+              'itcm_latency_cycles':1,'dtcm_latency_cycles':1}
     keys({k:v for k,v in n.items() if k not in optional}, 'clock_mhz', 'npu')
-    for key,value in (('fetch_l0_enabled',False),('itcm_kib',8),('dtcm_kib',32)):n.setdefault(key,value)
+    for key,value in optional.items():n.setdefault(key,value)
+    for key in ('itcm_latency_cycles','dtcm_latency_cycles'):integer(n[key],1,256,'npu.'+key)
     if type(n['fetch_l0_enabled']) is not bool:raise ValueError('npu.fetch_l0_enabled must be boolean')
+    if type(n['fetch_l0_kib']) is not int or n['fetch_l0_kib'] not in (1,2,4,8):
+        raise ValueError('npu.fetch_l0_kib must be 1, 2, 4 or 8 KiB')
     for key in ('itcm_kib','dtcm_kib'):integer(n[key],1,1024,'npu.'+key)
     if (n['itcm_kib'],n['dtcm_kib']) not in ((8,32),(512,512),(1024,1024)):
         raise ValueError('Supported ITCM/DTCM presets: 8/32, 512/512, 1024/1024 KiB')
@@ -84,7 +88,10 @@ def load(path):
 
 
 def rtl_config(c):
-    return {key:c['npu'][key] for key in ('fetch_l0_enabled','itcm_kib','dtcm_kib')}
+    n=c['npu']
+    return {'fetch_l0_enabled':n['fetch_l0_enabled'],
+            'fetch_l0_kib':n.get('fetch_l0_kib',1) if n['fetch_l0_enabled'] else 0,
+            'itcm_kib':n['itcm_kib'],'dtcm_kib':n['dtcm_kib']}
 
 def memory_layout(c):
     n=c['npu'];small=(n['itcm_kib'],n['dtcm_kib'])==(8,32)

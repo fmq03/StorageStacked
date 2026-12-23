@@ -8,12 +8,14 @@ from native_build import bazel
 
 
 def variant_name(c):
-    n=c['npu']
-    return f"i{n['itcm_kib']}-d{n['dtcm_kib']}-l0{int(n['fetch_l0_enabled'])}"
+    n=rtl_config(c)
+    name=f"i{n['itcm_kib']}-d{n['dtcm_kib']}-l0{int(n['fetch_l0_enabled'])}"
+    return name+(f"-c{n['fetch_l0_kib']}k" if n['fetch_l0_kib']>1 else '')
 
 
 def model_name(c):
-    n=c['npu'];base='StorageNpuL0'+('On' if n['fetch_l0_enabled'] else 'Off')
+    n=rtl_config(c);base='StorageNpuL0'+('On' if n['fetch_l0_enabled'] else 'Off')
+    if n['fetch_l0_kib']>1:base+=f"{n['fetch_l0_kib']}KiB"
     if n['itcm_kib']==8:return base+'Axi'
     if n['itcm_kib']==1024:return base+'HighmemAxi'
     return base+f"_ITCM{n['itcm_kib']}KB_DTCM{n['dtcm_kib']}KBAxi"

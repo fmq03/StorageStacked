@@ -6,8 +6,11 @@
   "npu": {
     "clock_mhz": 500,
     "fetch_l0_enabled": false,
+    "fetch_l0_kib": 1,
     "itcm_kib": 8,
-    "dtcm_kib": 32
+    "itcm_latency_cycles": 1,
+    "dtcm_kib": 32,
+    "dtcm_latency_cycles": 1
   },
   "axi": {
     "period_ns": 2,

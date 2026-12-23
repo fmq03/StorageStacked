@@ -15,4 +15,8 @@ cc_binary(
 
 exports_files(["coralnpu_native.cc", "coralnpu_native.h", "coralnpu_native.map"])
 
-[npu_variant(itcm, dtcm, l0) for itcm, dtcm in [(8, 32), (512, 512), (1024, 1024)] for l0 in [False, True]]
+[
+    npu_variant(itcm, dtcm, size > 0, size)
+    for itcm, dtcm in [(8, 32), (512, 512), (1024, 1024)]
+    for size in [0, 1, 2, 4, 8]
+]

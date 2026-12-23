@@ -131,7 +131,9 @@ class Parameters(var m: Seq[MemoryRegion] = Seq(), val hartId: Int = 0, val xlen
 
   // L0ICache Fetch unit.
   var enableFetchL0   = true
-  val fetchCacheBytes = 1024
+  var enableItcmWait  = false
+  var enableDtcmWait  = false
+  var fetchCacheBytes = 1024
 
   // Scalar Core Fetch bus.
   val fetchAddrBits        = programCounterBits // do not change
@@ -202,6 +204,9 @@ class Parameters(var m: Seq[MemoryRegion] = Seq(), val hartId: Int = 0, val xlen
     newP.enableZfbfmin = this.enableZfbfmin
     newP.enableVectorBf16 = this.enableVectorBf16
     newP.enableFetchL0 = this.enableFetchL0
+    newP.fetchCacheBytes = this.fetchCacheBytes
+    newP.enableItcmWait = this.enableItcmWait
+    newP.enableDtcmWait = this.enableDtcmWait
     newP.fetchDataBits = this.fetchDataBits
     newP.lsuDataBits = this.lsuDataBits
     newP.itcmSizeKBytes = this.itcmSizeKBytes

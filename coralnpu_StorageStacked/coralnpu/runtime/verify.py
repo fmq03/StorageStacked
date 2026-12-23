@@ -31,6 +31,12 @@ def verify(root):
     n=a['npu']
     for key in ('fetch_l0_enabled','itcm_kib','dtcm_kib'):
         assert native[key]==n[key],'Loaded RTL differs: '+key
+    if 'fetch_l0_kib' in n or 'fetch_l0_kib' in native:
+        size=n.get('fetch_l0_kib',1) if n['fetch_l0_enabled'] else 0
+        assert native.get('fetch_l0_kib')==size,'Loaded RTL differs: fetch_l0_kib'
+    for key in ('itcm_latency_cycles','dtcm_latency_cycles'):
+        if key in n or key in native:
+            assert native.get(key)==n.get(key,1),'Loaded RTL differs: '+key
     assert native['rvv_enabled'] and native['float_enabled']
     small=(n['itcm_kib'],n['dtcm_kib'])==(8,32)
     assert native['dtcm_base']==(0x10000 if small else 0x100000)

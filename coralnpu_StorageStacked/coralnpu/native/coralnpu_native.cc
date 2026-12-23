@@ -57,14 +57,28 @@ struct coralnpu_device {
                 w?w->write_data_bits_strb:0xffff);
     }
 };
-extern "C" {
-const char* coralnpu_configuration(void) {
+static const char* model_configuration(unsigned itcm, unsigned dtcm) {
     static char text[384];
     std::snprintf(text,sizeof(text),
-        "{\"fetch_l0_enabled\":%s,\"itcm_kib\":%d,\"dtcm_kib\":%d,\"rvv_enabled\":%s,\"float_enabled\":%s,\"itcm_base\":0,\"dtcm_base\":%u,\"csr_base\":%u}",
-        KP_enableFetchL0?"true":"false",KP_itcmSizeKBytes,KP_dtcmSizeKBytes,
-        KP_enableRvv?"true":"false",KP_enableFloat?"true":"false",dtcmBase,csrBase);
+        "{\"fetch_l0_enabled\":%s,\"fetch_l0_kib\":%d,\"itcm_kib\":%d,\"dtcm_kib\":%d,\"rvv_enabled\":%s,\"float_enabled\":%s,\"itcm_latency_cycles\":%u,\"dtcm_latency_cycles\":%u,\"itcm_base\":0,\"dtcm_base\":%u,\"csr_base\":%u}",
+        KP_enableFetchL0?"true":"false",KP_enableFetchL0?KP_fetchCacheBytes/1024:0,
+        KP_itcmSizeKBytes,KP_dtcmSizeKBytes,
+        KP_enableRvv?"true":"false",KP_enableFloat?"true":"false",itcm,dtcm,dtcmBase,csrBase);
     return text;
+}
+extern "C" {
+const char* coralnpu_configuration(void) {return model_configuration(1,1);}
+const char* coralnpu_configure_tcm(coralnpu_handle d, unsigned itcm, unsigned dtcm) {
+    if(!d || itcm<1 || itcm>256 || dtcm<1 || dtcm>256) return nullptr;
+#ifdef CORALNPU_MODEL
+    if(!d->wrapper.SetTcmLatency(itcm,dtcm)) return nullptr;
+#else
+    if(itcm!=1 || dtcm!=1) return nullptr;
+#endif
+    return model_configuration(itcm,dtcm);
+}
+const char* coralnpu_configure_itcm(coralnpu_handle d, unsigned cycles) {
+    return coralnpu_configure_tcm(d,cycles,1);
 }
 coralnpu_handle coralnpu_create(coralnpu_request_fn request,coralnpu_ready_fn ready,void* owner) {
     if(!request || !ready) return nullptr;
@@ -72,6 +86,7 @@ coralnpu_handle coralnpu_create(coralnpu_request_fn request,coralnpu_ready_fn re
     d->wrapper.RegisterAsyncReadCallback([d](const AxiAddr& a){d->access(a,nullptr);});
     d->wrapper.RegisterAsyncWriteCallback([d](const AxiAddr& a,const AxiWData& w){d->access(a,&w);});
     d->wrapper.RegisterRequestReady([d]{return d->ready(d->owner)!=0;});
+    coralnpu_configure_tcm(d,1,1);
     d->wrapper.Reset();return d;
 }
 void coralnpu_destroy(coralnpu_handle d){delete d;}

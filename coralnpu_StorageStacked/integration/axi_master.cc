@@ -38,8 +38,11 @@ Master::Master(sc_module_name name,const ConfigParams& p):sc_module(name),config
     },[](void* p){auto& self=*static_cast<Master*>(p);bool ready=self.active.size()<self.config.outstanding;
         // 容量不足时累计拒绝次数；始终返回当前就绪状态，并将 this 用作回调上下文。
         if(!ready) ++self.capacityDenials;return int(ready);},this);
-    // 检查设备创建与 ELF 加载结果，失败时抛出运行时异常。
-    if(!device || coralnpu_load(device,p.kernel.c_str())) throw std::runtime_error("Cannot load CoralNPU ELF");
+    // 在装入 ELF 前设置两种读取延迟，保存经 RTL 端口回读核对的实际配置。
+    const char* model=coralnpu_configure_tcm(device,p.itcm_latency_cycles,p.dtcm_latency_cycles);
+    if(!model) throw std::runtime_error("Cannot set CoralNPU TCM read latencies");
+    std::ofstream(p.trace_dir+"/npu_model.json")<<model<<"\n";
+    if(coralnpu_load(device,p.kernel.c_str())) throw std::runtime_error("Cannot load CoralNPU ELF");
     // 注册 AXI 采样方法，仅在 clk 上升沿执行，跳过初始化调用。
     SC_METHOD(tick);sensitive<<clk.pos();dont_initialize();
     // 注册原生模型推进方法，仅在设备时钟上升沿执行，跳过初始化调用。

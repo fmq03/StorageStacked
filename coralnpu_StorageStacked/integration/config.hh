@@ -10,6 +10,8 @@ struct ConfigParams : StorageConfig {
     uint64_t period=2000000, device_period=2000000, max_ticks=20000000000000;
     // 默认允许同时保留 16 笔尚未回送设备的请求。
     unsigned outstanding=16;
+    // ITCM 取指和 DTCM 数据读取的总周期数，均含原有的同步读周期。
+    unsigned itcm_latency_cycles=1, dtcm_latency_cycles=1;
     // 默认将一笔 16 字节设备访问拆成 4 个 AXI 数据拍。
     unsigned burst_beats=4;
     // 默认启用确定性的通道延迟与响应反压。

@@ -78,8 +78,19 @@ int sc_main(int argc,char** argv) {
            !native.get<bool>("rvv_enabled") || !native.get<bool>("float_enabled"))
             // 取指配置或必需功能不符合要求时抛出异常。
             throw std::invalid_argument("Loaded RTL features differ from configuration");
-        // 保存设备库实际报告的模型配置；临时文件流在本语句结束时销毁并关闭文件。
-        std::ofstream(directory+"/npu_model.json")<<coralnpu_configuration()<<"\n";
+        // 关闭 L0 时模型不含缓存，配置中的容量只在开启后生效。
+        const unsigned l0KiB=a.get<bool>("npu.fetch_l0_enabled") ? a.get<unsigned>("npu.fetch_l0_kib",1) : 0;
+        if(native.get<unsigned>("fetch_l0_kib")!=l0KiB)
+            throw std::invalid_argument("Loaded RTL L0 size differs from configuration");
+        // 两个读取端口独立配置。兼容未指定延迟的旧配置。
+        auto readLatency=[&a](const std::string& key) {
+            const unsigned cycles=a.get_child_optional(key) ? a.get<unsigned>(key) : 1;
+            if(cycles<1 || cycles>256)
+                throw std::invalid_argument(key+" must be in [1, 256]");
+            return cycles;
+        };
+        p.itcm_latency_cycles=readLatency("npu.itcm_latency_cycles");
+        p.dtcm_latency_cycles=readLatency("npu.dtcm_latency_cycles");
         // 打开 UCIe 配置快照文件，记录当前运行器实际编译使用的链路参数。
         std::ofstream link(directory+"/ucie_config.json");
         // 以 17 位有效数字输出链路参数，先写入 lane 数和速率，减少浮点序列化的精度损失。

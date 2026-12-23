@@ -27,7 +27,8 @@ def write_report(root):
                   f"平均往返：{source['roundtrip_mean_ns']:.3f} ns。", '']
         if 'npu_model' in s:
             model=s['npu_model']
-            lines += [f"实际 RTL：ITCM {model['itcm_kib']} KiB，DTCM {model['dtcm_kib']} KiB；L0={model['fetch_l0_enabled']}；RVV/FP32 启用。",
+            l0=f"开启，容量 {model.get('fetch_l0_kib',1)} KiB" if model['fetch_l0_enabled'] else "关闭"
+            lines += [f"实际 RTL：ITCM {model['itcm_kib']} KiB，取指延迟 {model.get('itcm_latency_cycles',1)} 周期，DTCM {model['dtcm_kib']} KiB，数据读取延迟 {model.get('dtcm_latency_cycles',1)} 周期，L0 {l0}，RVV/FP32 启用。",
                       f"DTCM 基址 {model['dtcm_base']:#x}；CSR 基址 {model['csr_base']:#x}。构建参数见 build/model_parameters.h，加载模型见 npu_model.json。",'']
         if 'axi_burst' in s:
             burst=s['axi_burst']

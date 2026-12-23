@@ -19,6 +19,10 @@ void coralnpu_complete(coralnpu_handle, uint64_t sequence, uint8_t id,
 uint32_t coralnpu_mailbox(coralnpu_handle);
 uint64_t coralnpu_cycles(coralnpu_handle);
 const char* coralnpu_configuration(void);
+// Configure both read ports before loading the ELF. Returns applied model JSON or NULL.
+const char* coralnpu_configure_tcm(coralnpu_handle, unsigned itcm, unsigned dtcm);
+// Compatibility entry point with the original single-cycle DTCM.
+const char* coralnpu_configure_itcm(coralnpu_handle, unsigned cycles);
 #ifdef __cplusplus
 }
 #endif

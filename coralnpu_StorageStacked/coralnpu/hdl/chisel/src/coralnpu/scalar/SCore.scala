@@ -40,6 +40,7 @@ class SCore(p: Parameters) extends Module {
     val software_irq = Input(Bool())
 
     val ibus = new IBusIO(p)
+    val itcm_wait = Option.when(p.enableItcmWait)(Input(UInt(8.W)))
     val dbus = new DBusIO(p)
     val ebus = new EBusIO(p)
 
@@ -517,13 +518,25 @@ class SCore(p: Parameters) extends Module {
 
   // ---------------------------------------------------------------------------
   // Fetch Bus
-  // Mux valid
-  io.ibus.valid := Mux(lsu.io.ibus.valid, lsu.io.ibus.valid, fetch.io.ibus.valid)
+  // A fetch (including an L0 refill) samples data one cycle after fire.
+  // Hold both sides of that handshake for N-1 extra ITCM cycles. LSU retains priority.
+  val fetchAllowed = io.itcm_wait.map { extra =>
+    val inItcm = p.m.head.contains(fetch.io.ibus.addr)
+    val waited = RegInit(0.U(8.W))
+    val hold = inItcm && (waited < extra)
+    when (!fetch.io.ibus.valid || !inItcm || fetch.io.ibus.fire) {
+      waited := 0.U
+    }.elsewhen (!lsu.io.ibus.valid && hold) {
+      waited := waited + 1.U
+    }
+    !hold
+  }.getOrElse(true.B)
+  io.ibus.valid := lsu.io.ibus.valid || (fetch.io.ibus.valid && fetchAllowed)
   // Mux addr
   io.ibus.addr := Mux(lsu.io.ibus.valid, lsu.io.ibus.addr, fetch.io.ibus.addr)
   // Arbitrate ready
   lsu.io.ibus.ready   := Mux(lsu.io.ibus.valid, io.ibus.ready, false.B)
-  fetch.io.ibus.ready := Mux(lsu.io.ibus.valid, false.B, io.ibus.ready)
+  fetch.io.ibus.ready := !lsu.io.ibus.valid && fetchAllowed && io.ibus.ready
   // Arbitrate error
   fetch.io.ibus.fault := Mux(lsu.io.ibus.valid, MakeInvalid(new FaultInfo(p)), io.ibus.fault)
   // Broadcast rdata
