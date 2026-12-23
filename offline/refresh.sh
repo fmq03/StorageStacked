@@ -48,12 +48,23 @@ Path(sys.argv[1]).write_text(json.dumps(dict(repository='https://github.com/fmq0
     workspace_commit=commit, base_image='offline-20261022', release='offline-20261223',
     offline=True, coralnpu_variants=15),indent=2)+'\n')
 PY
-docker commit "$build" "$staging" >/dev/null
+if [[ -n ${STORAGE_STAGING_IMAGE:-} ]]; then
+    staging=$STORAGE_STAGING_IMAGE
+    [[ $staging == "$image-build-"* ]]
+else
+    docker commit "$build" "$staging" >/dev/null
+fi
 timeout -k 15 1200 docker run --network=none --pull=never --name "$clean" --memory=8g \
     --mount "type=bind,source=$work,target=/update,readonly" --entrypoint bash "$staging" -euc '
 test "$PWD" = "$STORAGE_WORKSPACE"
 while IFS= read -r name; do cmp -- "$name" "/update/$name"; done </update/runtime.list
-test "$(find coralnpu_StorageStacked/coralnpu/.cache/build/rtl -name "libcoralnpu-*.so" | wc -l)" = 15
+rtl=coralnpu_StorageStacked/coralnpu/.cache/build/rtl
+# Remove obsolete copies from the old per-variant directories only.
+rm -f "$rtl"/*/libcoralnpu-native.so "$rtl"/*/i*-d*-l0*.so
+test "$(find "$rtl" -name "libcoralnpu-i*-d*-l0*.so" | wc -l)" = 15
+for dir in "$rtl"/i*-d*-l0*; do
+    test -s "$dir/libcoralnpu-${dir##*/}.so"
+done
 bash /opt/storagestacked/clean-runtime-state.sh
 rm -rf markdown offline doc /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
 rm -f /root/.bash_history /root/.viminfo /root/.wget-hsts /var/log/{dpkg,alternatives}.log
@@ -108,6 +119,6 @@ timeout 2400 docker export "$clean" | timeout 2500 docker import \
     --change 'ENTRYPOINT ["/usr/local/bin/python3","/opt/storagestacked/docker-compat-entrypoint.py"]' \
     --change 'CMD ["all"]' - "$image" >/dev/null
 docker rm "$clean" >/dev/null
-docker image rm "$staging" >/dev/null
+if [[ -z ${STORAGE_STAGING_IMAGE:-} ]]; then docker image rm "$staging" >/dev/null; fi
 if [[ -z ${STORAGE_BUILT_CONTAINER:-} ]]; then docker rm "$build" >/dev/null; fi
 docker image inspect "$image" --format 'Architecture {{.Architecture}} · {{.Size}} bytes'
