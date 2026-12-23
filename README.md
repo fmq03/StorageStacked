@@ -53,10 +53,11 @@ bash run.sh vortex llm --config vortex_StorageStacked/user/llm/config.json
 R=$(ls -dt results/*/vortex/llm | head -1)
 echo "$R"
 python3 demo/inspect_run.py "$R"
+python3 demo/check_llm.py "$R"  # 仅 TinyLLM，独立复算并对照原始读回
 bash demo/wave.sh "$R"
 ```
 
-确认 `R` 的运行编号与刚才的终端输出对应。检查其他任务时，把 `vortex/llm` 换为 `vortex/smoke`、`coralnpu/smoke` 或 `coralnpu/llm`。波形脚本默认自动选取视图，也可在 `"$R"` 后追加适用的 `npu-read`、`gpu-write` 或 `cp-read`。
+确认 `R` 的运行编号与刚才的终端输出对应。检查其他任务时，SMOKE 请跳过 check_llm.py。把 `vortex/llm` 换为 `vortex/smoke`、`coralnpu/smoke` 或 `coralnpu/llm`。波形脚本默认自动选取视图，也可在 `"$R"` 后追加适用的 `npu-read`、`gpu-write` 或 `cp-read`。
 
 ## 源码与文档
 

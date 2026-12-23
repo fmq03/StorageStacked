@@ -1,0 +1,5 @@
+splash_disable 1
+fontname_signals Monospace 16
+fontname_waves Monospace 16
+hide_sst 1
+initial_signal_window_width 520

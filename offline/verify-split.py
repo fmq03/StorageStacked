@@ -50,7 +50,7 @@ def main():
         'actual_extraction': True,
         'files_compared_byte_for_byte': compared,
         'archive_import_and_default_run': 'matching exported archive; see DELIVERY.json and ACCEPTANCE.json',
-        'restored_package': str(restored),
+        'restored_package': restored.name,
         'customer_host_acceptance': 'not performed on customer host',
     }
     (directory/'SPLIT_ACCEPTANCE.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
