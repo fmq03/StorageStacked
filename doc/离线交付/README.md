@@ -88,3 +88,12 @@ CoralNPU 还可查看 `config/npu_model.json` 核实实际加载的 RTL 参数�
 本次运行的结果仅说明所选配置下的模型行为。Vortex 采用 gem5 CPU 和 SimX，CoralNPU 采用 Verilator RTL 模型。板级测试、物理时序和功耗需要另行验证。
 
 制作方使用 `offline/` 下的构建、验证、导出和分块脚本生成发布包，工具链及依赖缓存需要提前准备。历史版本 `offline-20261022` 的数据仅供回顾。本版请以配套 Release 和本机新生成的汇总为准。旧版 Docker 遇到编译进程无法创建的错误时，请查看 [Docker 兼容说明](DOCKER_COMPATIBILITY.md)。
+
+## 制作方如何从上版镜像更新
+
+普通用户只需按上文下载。下面的步骤供维护发布包时使用，要求完整的 Git 历史和本地的 `zhongxing-storagestacked:offline-20261022` 镜像。制作机需要足够的额外空间放置镜像、压缩包与校验副本。编译容器最多使用 108 GiB 内存和 25 个逻辑 CPU，普通仿真使用前文的独立限制。
+
+1. 在干净的发布分支执行 `bash offline/refresh.sh`。脚本依据前次镜像记录的源码提交 `fea18107` 确认运行代码差异，沿用已编译的两种主机 ISA 和 AXI 平台，断网重建 NPU 的 15 种模型。仅用硬链接合并内容相同的只读生成文件，清除临时进程和历史结果，最后导出为单层镜像。
+2. 执行 `bash offline/validate.sh`，检查默认回归、ARM 主机与 GPU 缓存配置，以及 L0 为 4 KiB、ITCM 和 DTCM 读延迟分别为 2 和 3 周期的自定义 SMOKE。
+3. 运行 `bash offline/export.sh`。脚本保存归档，临时保留备份标签，再通过客户入口自动导入并运行 `all`。也可先用 `--save-only` 导出，待上一步通过后再用 `--verify-only` 导入。
+4. 执行 `bash offline/split-release.sh`，再用 `python3 offline/verify-split.py offline/dist/zhongxing-storagestacked-offline-20261223-100MB --output offline/.build/restored` 解包逐文件对照。只有准备好对应分支的 GitHub Release 草稿且拥有写权限时，才使用 `offline/upload-release.py` 上传。公开前核对分块文件名、大小、状态与验收记录。

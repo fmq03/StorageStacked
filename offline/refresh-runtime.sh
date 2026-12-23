@@ -26,6 +26,9 @@ for i, d in ((8,32),(512,512),(1024,1024)):
         c['npu'].update(itcm_kib=i, dtcm_kib=d, fetch_l0_enabled=bool(cap), fetch_l0_kib=cap or 1)
         configs.append(c)
 assert len(set(map(variant_name,configs))) == 15
+# Limit simultaneous Chisel/FIRRTL elaborations independently of C++ translation units.
+bazel('build',['//native:'+variant_name(c)+'_rtl_emit_verilog' for c in configs])
+SETTINGS['jobs'] = 24
 bazel('build',['//native:'+variant_name(c)+'.so' for c in configs])
 SETTINGS['jobs'] = 12
 build_platform()

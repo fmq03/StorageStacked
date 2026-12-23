@@ -70,6 +70,33 @@ done </update/removed.list
 cp -r /update/docs/. .
 cp /update/SOURCE_VERSIONS.json .
 cp /update/{entrypoint.py,docker-compat-entrypoint.py} /opt/storagestacked/
+# Bazel copies the Verilator outputs into separate read-only input trees.
+# Preserve both directory layouts while storing each identical source only once.
+python3 - <<"PY"
+import filecmp, os
+from pathlib import Path
+root = Path("coralnpu_StorageStacked/coralnpu/bazel-bin/native")
+trees = sorted(root.glob("i*-d*-l0*_rtl_cc-gen"))
+assert len(trees) == 15, len(trees)
+count = saved = 0
+for tree in trees:
+    for suffix in ("_cpp", "_h"):
+        copies = tree.with_name(tree.name[:-4] + suffix)
+        for copy in copies.iterdir():
+            original = tree / copy.name
+            if copy.is_symlink() or not original.is_file() or original.is_symlink():
+                continue
+            a, b = copy.stat(), original.stat()
+            if a.st_mode != b.st_mode or a.st_mode & 0o222 or a.st_size != b.st_size:
+                continue
+            if not copy.samefile(original) and filecmp.cmp(copy, original, shallow=False):
+                link = copy.with_name(copy.name + ".alias")
+                os.link(original, link)
+                os.replace(link, copy)
+                count += 1
+                saved += b.st_size
+print("Shared Verilator files:", count, "bytes:", saved)
+PY
 test -x /usr/local/bin/python3
 test -x /usr/bin/timeout
 test -d /results

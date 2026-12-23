@@ -22,7 +22,7 @@ mkdir -p "$context/workspace"
 # repository metadata, the obsolete Bazel workspace and transient server state.
 for project in axi_StorageStacked vortex_StorageStacked coralnpu_StorageStacked doc; do
   rsync -aH --delete --delete-excluded --link-dest="$root/$project" \
-    --exclude='.git' --exclude='__pycache__' --exclude='*.pyc' \
+    --exclude='.git' --exclude='/公共说明/阶段二演示/' --exclude='__pycache__' --exclude='*.pyc' \
     --exclude='/build/Testing/' --exclude='/results/' --exclude='/validation/' \
     --exclude='/user/*/result/' --exclude='/.cache/' \
     --exclude='/third_party/.cache/tutorial*/' --exclude='/third_party/.cache/validation/' \
@@ -33,7 +33,7 @@ for project in axi_StorageStacked vortex_StorageStacked coralnpu_StorageStacked 
     --exclude='/coralnpu/.cache/*.log' --exclude='/third_party/.cache/*.log' \
     --exclude='/coralnpu/replay_pid*.log' --exclude='/coralnpu/hs_err_pid*.log' \
     --exclude='/coralnpu/.cache/tools/llm-training/' \
-    --exclude='**/tools/tmp/' --exclude='**/tools/cache/' \
+    --exclude='**/tools/mamba/pkgs/' --exclude='**/tools/tmp/' --exclude='**/tools/cache/' \
     --exclude='**/bazel/*/server/' --exclude='**/bazel/*/sandbox/' --exclude='**/bazel/*/bazel-workers/' \
     "$root/$project/" "$context/workspace/$project/"
 done
@@ -52,7 +52,7 @@ for p in ('axi_StorageStacked','vortex_StorageStacked','coralnpu_StorageStacked'
     projects[p]={'commit':commit,'working_tree_changes':status.splitlines()}
 workspace_commit=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
 workspace_changes=subprocess.check_output(['git','-C',str(root),'status','--porcelain'],text=True).splitlines()
-Path(sys.argv[2]).write_text(json.dumps({'created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'workspace_root':str(root),'repository':'https://github.com/fmq03/StorageStacked','workspace_commit':workspace_commit,'workspace_changes':workspace_changes,'projects':projects},ensure_ascii=False,indent=2)+'\n')
+Path(sys.argv[2]).write_text(json.dumps({'created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'repository':'https://github.com/fmq03/StorageStacked','workspace_commit':workspace_commit,'workspace_changes':workspace_changes,'projects':projects},ensure_ascii=False,indent=2)+'\n')
 PY
 cp "$root/offline/Dockerfile" "$root/offline/entrypoint.py" "$root/offline/docker-compat-entrypoint.py" "$root/offline/prepare.sh" "$root/offline/fix-native-cache.sh" "$root/offline/clean-runtime-state.sh" "$context/"
 mkdir -p "$context/system-tools"
