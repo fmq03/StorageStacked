@@ -18,14 +18,14 @@ bundle=${first_name%.tar.part-0000}
 pieces=()
 total=0
 while IFS=$'\t' read -r name expected extra; do
-    [[ $expected =~ ^[0-9]+$ && -z $extra ]] || {
+    [[ $expected =~ ^[1-9][0-9]{0,8}$ && -z $extra ]] || {
         echo '分块清单格式错误。' >&2; exit 1;
     }
     printf -v ordinal '%04d' "${#pieces[@]}"
     [[ $name == "$bundle.tar.part-$ordinal" ]] || { echo '分块编号缺失或顺序错误。' >&2; exit 1; }
     [[ -f $here/$name ]] || { echo "缺少分块：$name" >&2; exit 1; }
     actual=$(stat -c '%s' -- "$here/$name")
-    [[ $actual == "$expected" && $expected -gt 0 && $expected -le 25000000 ]] || {
+    [[ $actual == "$expected" && $expected -gt 0 && $expected -le 100000000 ]] || {
         echo "分块大小不符：$name，应为 $expected 字节，实际 $actual 字节。" >&2; exit 1;
     }
     pieces+=("$here/$name")
@@ -45,7 +45,9 @@ restored=$stage/$bundle
 for name in run.sh 使用说明.md SOURCE_VERSIONS.json DELIVERY.json ACCEPTANCE.json VALIDATION.json zhongxing-storagestacked-offline.tar.gz; do
     [[ -f $restored/$name ]] || { echo "解包后缺少文件：$name" >&2; exit 1; }
 done
-cp -- "$restored/run.sh" "$restored/run-original.sh"
+if ! cmp -s -- "$here/run.sh" "$restored/run.sh"; then
+    cp -- "$restored/run.sh" "$restored/run-original.sh"
+fi
 for extra in "${patch_files[@]}"; do
     cp -- "$here/$extra" "$restored/$extra"
 done

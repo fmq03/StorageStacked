@@ -18,7 +18,7 @@ script = Path(os.environ.get('STORAGE_TEST_SCRIPT',
                              Path(__file__).with_name('download-release.sh'))).resolve()
 extract = Path(os.environ.get('STORAGE_TEST_EXTRACT',
                               Path(__file__).with_name('extract-release.sh'))).resolve()
-bundle = 'zhongxing-storagestacked-offline-20261009-burst'
+bundle = 'zhongxing-storagestacked-offline-20261223'
 name = bundle+'.tar.part-0000'
 contents = {entry: b'test fixture\n' for entry in
             ('run.sh', '使用说明.md', 'SOURCE_VERSIONS.json', 'DELIVERY.json',
@@ -34,7 +34,14 @@ resources = {name: payload, 'PARTS.tsv': f'{name}\t{len(payload)}\n'.encode(),
              'extract.sh': extract.read_bytes(), 'PACKAGE.json': b'{}\n',
              'SPLIT_ACCEPTANCE.json': b'{}\n'}
 patch_files = ('run.sh', 'docker-compat-entrypoint.py', 'run-seccomp-check.sh', 'DOCKER_COMPATIBILITY.md')
-resources.update({name: Path(__file__).with_name(name).read_bytes() for name in patch_files})
+def launcher_file(name):
+    here = Path(__file__).resolve().parent
+    if name == 'DOCKER_COMPATIBILITY.md':
+        return here.parent/'doc/离线交付'/name
+    return here/name
+
+
+resources.update({name: launcher_file(name).read_bytes() for name in patch_files})
 connect_dropped = False
 body_dropped = False
 requests = []

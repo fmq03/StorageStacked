@@ -1,5 +1,5 @@
 {
-  "clangd.path": "/home/hy258/hy/zhongxing/.vscode/clangd_router.py",
+  "clangd.path": "${workspaceFolder}/.vscode/clangd_router.py",
   "clangd.arguments": [
     "--background-index",
     "--header-insertion=never",
@@ -41,6 +41,7 @@
     "**/build/**": true,
     "**/result/**": true,
     "**/results/**": true,
+    "downloads/**": true,
     "offline/dist/**": true,
     "offline/.build/**": true,
     "**/__pycache__/**": true,
@@ -67,6 +68,7 @@
     "**/build/**": true,
     "**/result/**": true,
     "**/results/**": true,
+    "downloads/**": true,
     "offline/dist/**": true,
     "offline/.build/**": true,
     "**/__pycache__/**": true,

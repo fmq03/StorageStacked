@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 here = Path(__file__).resolve().parent
-image = os.environ.get('STORAGE_IMAGE', 'zhongxing-storagestacked:offline-20261022')
+image = os.environ.get('STORAGE_IMAGE', 'zhongxing-storagestacked:offline-20261223')
 probe = '''set -euo pipefail
 source "$STORAGE_WORKSPACE/vortex_StorageStacked/third_party/gem5/runtime/environment.sh"
 printf '.text\\n.globl _start\\n_start:\\n  nop\\n' >/tmp/probe.S
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='docker-compat-') as tmp:
         {'names': ['clone3', 'getpriority'], 'action': 'SCMP_ACT_ERRNO', 'errnoRet': 1}]}))
     (root/'probe.sh').write_text(probe)
     (root/'denial.py').write_text(denial)
-    base = ['docker', 'run', '--rm', '--pull=never', '--network=none',
+    base = ['docker', 'run', '--rm', '--pull=never', '--network=none', '--memory=1g', '--cpus=1',
             '--mount', f'type=bind,source={root},target=/probe,readonly']
     old = ['--security-opt', f'seccomp={profile}']
     original = ['--entrypoint', '/bin/bash', image, '/probe/probe.sh']

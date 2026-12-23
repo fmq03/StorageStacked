@@ -13,7 +13,7 @@ import threading
 import time
 
 script = Path(__file__).with_name('download-release.sh').resolve()
-bundle = 'zhongxing-storagestacked-offline-20261009-burst'
+bundle = 'zhongxing-storagestacked-offline-20261223'
 archive = io.BytesIO()
 with tarfile.open(fileobj=archive, mode='w') as tar:
     for name in ('run.sh', '使用说明.md', 'SOURCE_VERSIONS.json', 'DELIVERY.json',
@@ -28,7 +28,14 @@ resources = {part_name: payload, 'PARTS.tsv': f'{part_name}\t{len(payload)}\n'.e
              'extract.sh': script.with_name('extract-release.sh').read_bytes(),
              'PACKAGE.json': b'{}\n', 'SPLIT_ACCEPTANCE.json': b'{}\n'}
 patch_files = ('run.sh', 'docker-compat-entrypoint.py', 'run-seccomp-check.sh', 'DOCKER_COMPATIBILITY.md')
-resources.update({name: Path(__file__).with_name(name).read_bytes() for name in patch_files})
+def launcher_file(name):
+    here = Path(__file__).resolve().parent
+    if name == 'DOCKER_COMPATIBILITY.md':
+        return here.parent/'doc/离线交付'/name
+    return here/name
+
+
+resources.update({name: launcher_file(name).read_bytes() for name in patch_files})
 
 
 def check(mode):

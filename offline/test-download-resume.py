@@ -10,7 +10,7 @@ import tempfile
 import threading
 
 script = Path(__file__).with_name('download-release.sh').resolve()
-bundle = 'zhongxing-storagestacked-offline-20261009-burst'
+bundle = 'zhongxing-storagestacked-offline-20261223'
 payload = bytes(range(256))*400
 contents = {name: b'{}\n' for name in ('SOURCE_VERSIONS.json', 'DELIVERY.json',
                                       'ACCEPTANCE.json', 'VALIDATION.json')}
@@ -31,7 +31,14 @@ resources.update({'PARTS.tsv': ''.join(f'{n}\t{len(v)}\n' for n, v in parts.item
                   'extract.sh': script.with_name('extract-release.sh').read_bytes(),
                   'PACKAGE.json': b'{}\n', 'SPLIT_ACCEPTANCE.json': b'{}\n'})
 patch_files = ('run.sh', 'docker-compat-entrypoint.py', 'run-seccomp-check.sh', 'DOCKER_COMPATIBILITY.md')
-resources.update({name: script.with_name(name).read_bytes() for name in patch_files})
+def launcher_file(name):
+    here = Path(__file__).resolve().parent
+    if name == 'DOCKER_COMPATIBILITY.md':
+        return here.parent/'doc/离线交付'/name
+    return here/name
+
+
+resources.update({name: launcher_file(name).read_bytes() for name in patch_files})
 requests = []
 short_sent = False
 drop_sent = False
@@ -97,7 +104,7 @@ try:
                 assert (root/bundle/name).read_bytes() == value, name
         assert (root/bundle/'run-original.sh').read_bytes() == contents['run.sh']
         for name in patch_files:
-            assert (root/bundle/name).read_bytes() == script.with_name(name).read_bytes(), name
+            assert (root/bundle/name).read_bytes() == launcher_file(name).read_bytes(), name
         missing = root/'missing-patch'
         missing.mkdir()
         (missing/'extract.sh').write_bytes(script.with_name('extract-release.sh').read_bytes())

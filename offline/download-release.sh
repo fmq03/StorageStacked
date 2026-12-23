@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-base=${STORAGE_RELEASE_BASE:-https://github.com/fmq03/StorageStacked/releases/download/${STORAGE_RELEASE_TAG:-offline-20261022}}
+tag=${STORAGE_RELEASE_TAG:-offline-20261223}
+[[ $tag =~ ^offline-[0-9]{8}(-[A-Za-z0-9._-]+)?$ ]] || { echo '交付版本名称无效。' >&2; exit 2; }
+base=${STORAGE_RELEASE_BASE:-https://github.com/fmq03/StorageStacked/releases/download/$tag}
 destination=${1:-$here/downloads}
 jobs=${STORAGE_DOWNLOAD_JOBS:-1}
 stall_seconds=${STORAGE_STALL_SECONDS:-60}
@@ -86,7 +88,7 @@ for name in PARTS.tsv extract.sh PACKAGE.json SPLIT_ACCEPTANCE.json run.sh docke
 done
 IFS=$'\t' read -r first_name _ < "$destination/PARTS.tsv" || { echo '分块清单为空。' >&2; exit 1; }
 bundle=${first_name%.tar.part-0000}
-[[ $bundle =~ ^zhongxing-storagestacked-offline-[0-9]{8}(-[A-Za-z0-9._-]+)?$ && $first_name == "$bundle.tar.part-0000" ]] || {
+[[ $bundle == "zhongxing-storagestacked-$tag" && $first_name == "$bundle.tar.part-0000" ]] || {
     echo '分块清单的版本或首块名称无效。' >&2; exit 1;
 }
 fetch_part() {
@@ -107,10 +109,13 @@ fetch_part() {
 }
 workers=()
 failed=0
+index=0
 while IFS=$'\t' read -r name bytes extra; do
-    [[ $name == "$bundle.tar.part-"[0-9][0-9][0-9][0-9] && $bytes =~ ^[0-9]+$ && -z $extra ]] || {
+    printf -v ordinal '%04d' "$index"
+    [[ $name == "$bundle.tar.part-$ordinal" && $bytes =~ ^[1-9][0-9]{0,8}$ && $bytes -le 100000000 && -z $extra ]] || {
         echo '分块清单格式错误。' >&2; exit 1;
     }
+    index=$((index+1))
     fetch_part "$name" "$bytes" &
     workers+=("$!")
     if [[ ${#workers[@]} == "$jobs" ]]; then

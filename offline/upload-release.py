@@ -73,11 +73,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('directory', type=Path)
     parser.add_argument('--repo', required=True)
-    parser.add_argument('--tag', default='offline-20261022')
+    parser.add_argument('--tag', default='offline-20261223')
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--hourly-upload-limit', type=int, default=450)
     parser.add_argument('--report', type=Path, required=True)
     options = parser.parse_args()
+    if not 1 <= options.workers <= 16:
+        parser.error('--workers must be in 1..16')
+    files = sorted(p for p in options.directory.iterdir() if p.is_file())
+    if not 0 < len(files) < 1000 or any(not 0 < p.stat().st_size <= 100000000 for p in files):
+        parser.error('请检查附件数量和大小，单件上限 100000000 字节')
+    if options.report.resolve().parent == options.directory.resolve():
+        parser.error('上传记录应保存在分块目录之外')
+    package = options.directory/'PACKAGE.json'
+    if package.is_file():
+        metadata = json.loads(package.read_text())
+        if metadata['delivery_directory'] != 'zhongxing-storagestacked-'+options.tag:
+            parser.error('分块包与目标 Release 版本不一致')
     # A draft is discoverable through the authenticated release list before
     # its tag becomes available through the published-release endpoint.
     candidates = gh('api', '--paginate', f'repos/{options.repo}/releases?per_page=100',
@@ -87,6 +99,8 @@ def main():
     if len(releases) != 1:
         raise RuntimeError('未找到唯一对应的 Release：'+options.tag)
     release = releases[0]
+    if not release['draft']:
+        raise RuntimeError('该 Release 已公开，拒绝替换已发布附件。')
     endpoint = f'repos/{options.repo}/releases/{release["id"]}/assets'
     upload_url = release['upload_url'].split('{', 1)[0]
 
@@ -95,9 +109,6 @@ def main():
                       '--jq', '.[] | {name,size,state,id,browser_download_url}')
         return {item['name']: item for item in map(json.loads, response.splitlines())}
 
-    files = sorted(p for p in options.directory.iterdir() if p.is_file())
-    assert files and len(files) < 1000
-    assert all(p.stat().st_size <= 25000000 for p in files)
     remote = assets()
     pending = [p for p in files if p.name not in remote or
                remote[p.name]['size'] != p.stat().st_size or remote[p.name]['state'] != 'uploaded']

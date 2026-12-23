@@ -4,9 +4,12 @@ root=$STORAGE_WORKSPACE
 dpkg -i /opt/storagestacked/system-tools/*.deb
 ln -sfn /usr/bin/make /usr/bin/gmake
 prefix=$root/vortex_StorageStacked/third_party/.cache/tools/toolchain
-ln -s "$prefix/bin/python3" /usr/local/bin/python3
+ln -sfn "$prefix/bin/python3" /usr/local/bin/python3
 # Bazel actions use /usr/bin:/bin rather than the interactive PATH.
-ln -s "$prefix/bin/python3" /usr/bin/python3
+ln -sfn "$prefix/bin/python3" /usr/bin/python3
+command -v aarch64-linux-gnu-g++ >/dev/null
+test -f /usr/aarch64-linux-gnu/lib/ld-linux-aarch64.so.1
+test -x /usr/bin/timeout
 # The independent AXI runner must use the same portable compiler as the SDKs.
 rm -rf "$root/axi_StorageStacked/build"
 (
@@ -44,16 +47,26 @@ from pathlib import Path
 runtime=Path(os.environ['CORALNPU_HOME'])/'runtime'
 sys.path.insert(0,str(runtime))
 from configure import load_config
-from paths import ROOT
+from paths import ROOT, SETTINGS
 from platform_build import build_simulator
 from native_build import bazel
-bazel('build', [f'//native:i{i}-d{d}-l0{l0}.so'
-                for i,d in ((8,32),(512,512),(1024,1024)) for l0 in (0,1)])
+from rtl_build import variant_name
+configs=[]
 for itcm,dtcm in ((8,32),(512,512),(1024,1024)):
-    for l0 in (False,True):
+    for kib in (0,1,2,4,8):
         config=load_config(ROOT/'user/smoke/config.json')
-        config['npu'].update(itcm_kib=itcm,dtcm_kib=dtcm,fetch_l0_enabled=l0)
-        build_simulator(config)
+        config['npu'].update(itcm_kib=itcm,dtcm_kib=dtcm,
+                             fetch_l0_enabled=bool(kib),fetch_l0_kib=kib or 1)
+        configs.append(config)
+targets=['//native:'+variant_name(config)+'.so' for config in configs]
+assert len(set(targets))==15
+SETTINGS["jobs"] = 5
+bazel('build', targets)
+SETTINGS["jobs"] = 12
+for config in configs:
+    binary=build_simulator(config)
+    assert binary.is_file()
 PY
+  "$SS_DEPS_ROOT/xpu-tools/bin/bazel" --output_user_root="$SS_DEPS_ROOT/bazel" shutdown
 )
 mkdir -p /results

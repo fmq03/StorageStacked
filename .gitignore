@@ -25,3 +25,9 @@
 /offline/dist/
 /offline/results/
 /offline/validation/
+
+# Local recordings, JVM crash diagnostics and package preparation logs.
+/doc/公共说明/阶段二演示/
+/coralnpu_StorageStacked/coralnpu/replay_pid*.log
+/coralnpu_StorageStacked/coralnpu/hs_err_pid*.log
+/offline/system-tools/apt-update.log

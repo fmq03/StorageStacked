@@ -1,85 +1,66 @@
-# AXI 存储、Vortex 与 CoralNPU
+# StorageStacked 阶段二
 
-本工作区包含三个独立源码项目，共用同级 AXI 存储源码。
+用同一套 AXI256 → AXI2Flit → UCIe → 在线内存模型，分别运行 CoralNPU 的 Verilator RTL 模型和 gem5 主机驱动的 Vortex SimX GPU。两套仿真各自维护内存状态。SMOKE 用于确认写入与读回，TinyLLM 用于检查多步推理、向量计算和访存。
 
-本仓库以一个源码树保存当前工作区的三个项目及公共文档，不使用子模块。
-工具链、构建缓存、离线镜像和运行结果不入库；文档中的本地结果链接在执行对应验收后生成。
+## 从 GitHub 启动
 
-| 项目 | 职责 | 文档 |
-|---|---|---|
-| axi_StorageStacked | AXI256 → AXI2Flit → UCIe → 在线内存 | [使用说明](axi_StorageStacked/README.md) · [接口](axi_StorageStacked/INTERFACE.md) |
-| vortex_StorageStacked | gem5 主机 + Vortex SimX，TLM → AXI | [使用说明](vortex_StorageStacked/README.md) · [用户文档](vortex_StorageStacked/docs/README.md) |
-| coralnpu_StorageStacked | CoralNPU RVV RTL，原生异步接口 → AXI | [使用说明](coralnpu_StorageStacked/README.md) · [用户文档](coralnpu_StorageStacked/docs/README.md) |
+阶段二的源码分支为 `codex/project-update-20261223`，配套镜像见 [offline-20261223 Release](https://github.com/fmq03/StorageStacked/releases/tag/offline-20261223)。默认分支 `main` 与本次交付版本不同。三个项目已在同一仓库中，无需初始化子模块。
 
-两个计算项目独立编译公共存储源码，各自拥有内存状态。gem5 使用自身的 SystemC，CoralNPU 和 AXI 独立程序使用独立 SystemC；同一进程只加载一套内核。
-
-## Docker 使用
-
-Docker 镜像包含三个项目的源码、工具链、设备模型和 TinyLLM 数据。沿用原离线交付仓库的
-分块下载、自动导入及断网运行方式。宿主机只需 Linux x86-64、Git、Bash、curl、tar 和 Docker。
+在 Linux x86-64 主机准备好 Git、Bash、curl、tar 和可用的 Docker 服务。已经克隆对应分支的用户可直接在仓库根目录的 VS Code 终端执行最后两行。
 
 ```bash
-git clone --branch project-update-20261022 https://github.com/fmq03/StorageStacked.git
+git clone --branch codex/project-update-20261223 --single-branch https://github.com/fmq03/StorageStacked.git
 cd StorageStacked
 bash download.sh
-bash run.sh
+bash run.sh check
 ```
 
-`download.sh` 从本仓库的 `offline-20261022` Release 下载 25,000,000 字节分块并解包，
-支持续传。`run.sh` 自动导入新镜像，然后运行 AXI 完整验收与 Vortex、CoralNPU 各自的
-SMOKE/TinyLLM；启动固定使用 `--pull=never --network=none`。
-结果保存到根目录 `results/<时间>-<编号>/`，以新生成的 `summary.json` 中 `passed: true` 为准。
-离线包是独立镜像快照，源码修改后需要重新制作镜像。
+下载脚本支持断点续传，完成后自动解包。首次启动自动导入镜像，仿真容器断网运行。`check` 只检查工具和动态库。继续逐条运行四个任务，显式传入当前仓库中的配置。
 
 ```bash
-bash run.sh check           # 工具和动态库检查
-bash run.sh smoke           # 两个设备的 SMOKE
-bash run.sh llm             # 两个设备的 TinyLLM
-bash run.sh test            # 三项目回归及 NPU 12 个 RTL 配置场景
-bash run.sh coralnpu smoke --config ./my-config.json
-bash run.sh shell
+bash run.sh coralnpu smoke --config coralnpu_StorageStacked/user/smoke/config.json
+bash run.sh coralnpu llm --config coralnpu_StorageStacked/user/llm/config.json
+bash run.sh vortex smoke --config vortex_StorageStacked/user/smoke/config.json
+bash run.sh vortex llm --config vortex_StorageStacked/user/llm/config.json
 ```
 
-详细命令、NPU L0/TCM 配置、制作与验收方法见 [Docker 离线使用](offline/README.md)。
-下载脚本及兼容机制沿用原 Docker 仓库，镜像和源码更新为本仓库当前版本。
+| 任务 | 默认输入 | 预期结果 | 设备汇总中的字段 |
+|---|---|---|---|
+| SMOKE | 整数 `41` | `42` | `smoke.output` |
+| TinyLLM | `"red "`，末尾有一个空格，生成 3 个字符 | `"blu"` | `llm.generated_text` |
 
-## 原生构建与运行
+每条仿真命令单独生成一个目录。终端最后打印的 `/results/<运行编号>/summary.json` 对应宿主机的 `results/<运行编号>/summary.json`。先核对顶层 `passed` 为 `true`，再沿 `cases` 中的 `summary` 相对路径打开设备汇总，并查看同目录的 `report.md`。波形、周期和计算结果的核对方法见[离线使用说明](doc/离线交付/README.md)。
 
-在本目录执行：
+## 阶段二改了什么
+
+相对[阶段一的默认配置](doc/coralnpu_StorageStacked/07-项目更新说明.md)，两个平台合计新增 19 个配置字段。SMOKE 和 TinyLLM 共享同一类硬件参数。
+
+| 配置入口 | 新增字段 | 可调内容 |
+|---|---:|---|
+| [Vortex 主机 `host`](vortex_StorageStacked/user/llm/config.json) | 7 | 主机指令集、L1I/L1D/L2 各自的相联度与阶段延迟 |
+| [Vortex 设备 `gpu`](vortex_StorageStacked/user/smoke/config.json) | 6 | L1I/L1D/L2 各自的相联度与访问周期 |
+| [CoralNPU `npu`](coralnpu_StorageStacked/user/llm/config.json) | 6 | 取指 L0 的开关和容量、ITCM 与 DTCM 各自的容量和读取周期 |
+
+修改本地配置后，保存文件并重新执行带 `--config` 的命令。容器使用镜像内的源码和工具链。要验证源码变更，请按各项目的原生构建说明重新编译。
+
+## 在 VS Code 中核对配置和波形
+
+在宿主机准备好 Python 3。运行 `python3 demo/compare_configs.py` 可将阶段一的五份配置与当前文件逐份比较。使用随仓库提供的默认值时，旧配置补齐默认字段后与当前配置一致。修改配置前运行这一步，便于保留对照。
+
+以刚完成的 GPU TinyLLM 为例，在仓库根目录执行以下命令。最后一行需要可用的图形桌面和 GTKWave。
 
 ```bash
-./axi_StorageStacked/run.sh setup
-./axi_StorageStacked/run.sh build
-./vortex_StorageStacked/build.sh --storage ../axi_StorageStacked --jobs 12
-./coralnpu_StorageStacked/build.sh --storage ../axi_StorageStacked --jobs 12
-./accept.sh
+R=$(ls -dt results/*/vortex/llm | head -1)
+echo "$R"
+python3 demo/inspect_run.py "$R"
+bash demo/wave.sh "$R"
 ```
 
-`accept.sh` 运行 AXI 完整验收，并构建、验收两个计算平台。每次生成新的结果目录；以各项目 `summary.json` 的 `passed: true` 为准。验收包含计算结果、AXI/VCD、Flit、在线内存和错误拒绝检查，详细范围见各项目文档。
+确认 `R` 的运行编号与刚才的终端输出对应。检查其他任务时，把 `vortex/llm` 换为 `vortex/smoke`、`coralnpu/smoke` 或 `coralnpu/llm`。波形脚本默认自动选取视图，也可在 `"$R"` 后追加适用的 `npu-read`、`gpu-write` 或 `cp-read`。
 
-单独运行示例：
+## 源码与文档
 
-```bash
-./axi_StorageStacked/run.sh run --input axi_StorageStacked/examples/roundtrip.json
-./vortex_StorageStacked/user/run.sh smoke
-./vortex_StorageStacked/user/run.sh llm
-./coralnpu_StorageStacked/user/run.sh smoke
-./coralnpu_StorageStacked/user/run.sh llm
-```
-
-默认 SMOKE 为 `41 → 42`，TinyLLM 为 `"red " → "blu"`。用户配置在两个计算项目各自的 `user/<项目>/config.json`；运行结果在 `user/<项目>/result/`，平台回归汇总位置由入口打印。AXI 独立结果在 `axi_StorageStacked/results/`。
-
-## VS Code
-
-打开 [zhongxing.code-workspace](zhongxing.code-workspace)，或直接打开当前 `zhongxing` 目录。跳转、索引刷新及验证方法见 [.vscode/README.md](.vscode/README.md)。
-
-## 其他资料
-
-- 逐文件中文讲解：[Vortex 集成](markdown/vortex_StorageStacked/integration/README.md)、[CoralNPU 集成](markdown/coralnpu_StorageStacked/integration/README.md)。
-- [Docker 离线使用](offline/README.md)与[兼容说明](offline/DOCKER_COMPATIBILITY.md)。新包使用独立的 `offline-20261022` 版本，旧包保留原有标签。
-- 验证方法和执行结果集中保存在 [CoralNPU 验证说明](coralnpu_StorageStacked/docs/08-验证说明.md)、[Vortex 验证说明](vortex_StorageStacked/docs/07-验证说明.md) 和 [AXI 输出与验证说明](axi_StorageStacked/docs/OUTPUTS.md)。
-
-旧运行目录、重复离线包、Docker 临时构建上下文和历史发布记录已移出工作区，归档位于同级 `zhongxing-cleanup-archive-20261020-154702/`；其中 `manifest.json` 列出原相对路径，可按需恢复。编译工具链、正在使用的构建缓存和未提交源码修改保留。
-
-2026-10-22 又将三个项目的历史验证结果目录移出项目树，内容整理为上述文档。
-原始记录备份位于同级 `zhongxing-validation-archive-20261022-101904/`，其中 manifest.json 记录原路径与文件大小。
+- [Docker 启动入口](offline/entrypoint.py)调度任务并导出结果。`bash run.sh all` 按镜像默认配置依次运行独立 AXI 验收和四个设备任务。
+- [CoralNPU](doc/coralnpu_StorageStacked/README.md) 可从 [TinyLLM 程序](coralnpu_StorageStacked/user/llm/src/) 跟到 [RTL 集成](doc/coralnpu_StorageStacked/代码讲解/integration/README.md)和[结果核对](coralnpu_StorageStacked/coralnpu/runtime/verify.py)。
+- [Vortex](doc/vortex_StorageStacked/README.md) 可从 [TinyLLM 主机与内核](vortex_StorageStacked/user/llm/src/) 跟到 [gem5 集成](doc/vortex_StorageStacked/代码讲解/integration/README.md)和[结果核对](vortex_StorageStacked/third_party/gem5/runtime/verify.py)。
+- [AXI 存储](doc/axi_StorageStacked/README.md)说明独立运行和协议检查。其他资料见[文档目录](doc/README.md)与 [VS Code 配置](doc/公共说明/VSCode使用说明.md)。

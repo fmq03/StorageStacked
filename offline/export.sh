@@ -3,9 +3,9 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 mode=${1:-all}
 case "$mode" in all|--save-only|--verify-only) ;; *) echo '用法：export.sh [--save-only|--verify-only]' >&2; exit 2 ;; esac
-image=${STORAGE_IMAGE:-zhongxing-storagestacked:offline-20261022}
-destination=${STORAGE_EXPORT_DIR:-$here/dist/zhongxing-storagestacked-offline-20261022}
-validation=${STORAGE_VALIDATION_DIR:-$here/validation/offline-20261022}
+image=${STORAGE_IMAGE:-zhongxing-storagestacked:offline-20261223}
+destination=${STORAGE_EXPORT_DIR:-$here/dist/zhongxing-storagestacked-offline-20261223}
+validation=${STORAGE_VALIDATION_DIR:-$here/validation/offline-20261223}
 mkdir -p "$destination"
 mkdir -p "$validation"
 docker image inspect "$image" >/dev/null
@@ -17,14 +17,14 @@ if [[ -e $archive ]]; then echo "交付包已存在：$archive；请先移到其
 cp "$here/run.sh" "$destination/run.sh"
 cp "$here/docker-compat-entrypoint.py" "$destination/docker-compat-entrypoint.py"
 cp "$here/run-seccomp-check.sh" "$destination/run-seccomp-check.sh"
-cp "$here/DOCKER_COMPATIBILITY.md" "$destination/DOCKER_COMPATIBILITY.md"
-cp "$here/README.md" "$destination/使用说明.md"
-docker run --rm --pull=never --network=none --entrypoint /bin/bash "$image" \
+cp "$here/../doc/离线交付/DOCKER_COMPATIBILITY.md" "$destination/DOCKER_COMPATIBILITY.md"
+cp "$here/../doc/离线交付/README.md" "$destination/使用说明.md"
+docker run --rm --pull=never --network=none --memory=512m --cpus=1 --entrypoint /bin/bash "$image" \
     -c 'cat "$STORAGE_WORKSPACE/SOURCE_VERSIONS.json"' > "$destination/SOURCE_VERSIONS.json"
 if [[ -x /usr/bin/pigz ]] && /usr/bin/pigz -V >/dev/null 2>&1; then
-    docker save "$image" | /usr/bin/pigz -p 8 -1 > "$archive.part"
+    docker save "$image" | /usr/bin/pigz -p 18 -5 > "$archive.part"
 else
-    docker save "$image" | gzip -1 > "$archive.part"
+    docker save "$image" | gzip -5 > "$archive.part"
 fi
 mv "$archive.part" "$archive"
 fi
@@ -34,17 +34,24 @@ if [[ $mode == --save-only ]]; then
 fi
 # Test first-use auto-import: retain the generated image under a backup tag,
 # remove only its delivery tag, and let the customer launcher restore it.
-backup_image="${image}-export-backup"
+[[ -f $validation/acceptance.json ]] || { echo '请先执行 offline/validate.sh，完成后用 --verify-only 继续。' >&2; exit 1; }
+backup_image="${image}-export-backup-$$"
 docker tag "$image" "$backup_image"
+restore_image() {
+    if ! docker image inspect "$image" >/dev/null 2>&1; then docker tag "$backup_image" "$image"; fi
+    docker image rm "$backup_image" > "$validation/remove-export-backup.log" 2>&1
+}
+trap restore_image EXIT
 docker image rm "$image" > "$validation/untag-delivery.log" 2>&1
 if docker image inspect "$image" >/dev/null 2>&1; then
     echo '交付镜像标签仍存在，无法验证首次自动导入。' >&2; exit 1
 fi
 customer_results="$validation/customer-results/$(date +%Y%m%d-%H%M%S)-$$"
-STORAGE_IMAGE="$image" STORAGE_RESULTS_DIR="$customer_results" bash "$destination/run.sh" all > "$validation/delivery-all.log" 2>&1
+STORAGE_IMAGE="$image" STORAGE_ARCHIVE="$archive" STORAGE_RESULTS_DIR="$customer_results" bash "$destination/run.sh" all > "$validation/delivery-all.log" 2>&1
 sed -n '/^Loaded image:/p' "$validation/delivery-all.log" > "$validation/load.log"
 test -s "$validation/load.log"
-docker image rm "$backup_image" > "$validation/remove-export-backup.log" 2>&1
+trap - EXIT
+restore_image
 python3 - "$here" "$destination" "$image" "$validation" "$customer_results" <<'PY'
 import datetime,json,subprocess,sys
 from pathlib import Path
@@ -53,7 +60,12 @@ validation=Path(sys.argv[4]);customer_results=Path(sys.argv[5])
 summaries=list(customer_results.glob('*/summary.json'))
 assert len(summaries)==1
 acceptance=json.loads(summaries[0].read_text())
-assert acceptance['passed'] is True and len(acceptance['cases'])==5
+assert acceptance['passed'] is True and acceptance['command']=='all'
+outputs={'vortex/smoke':42,'coralnpu/smoke':42,'vortex/llm':'blu','coralnpu/llm':'blu'}
+assert set(acceptance['cases'])==set(outputs)|{'axi'}
+for key,item in acceptance['cases'].items():
+    assert item['passed'] and json.loads((summaries[0].parent/item['summary']).read_text())['passed']
+    if key!='axi':assert item['output']==outputs[key],key
 versions=json.loads((dest/'SOURCE_VERSIONS.json').read_text())
 assert acceptance['source_versions']==versions
 # A package is accepted only after the matching full regression has passed.
@@ -61,6 +73,11 @@ maker=json.loads((validation/'acceptance.json').read_text())
 assert maker['passed'] is True and len(maker['runs'])==1
 assert maker['benchmark_variants']['arm_gpu_cache_smoke']['passed'] is True
 assert maker['benchmark_variants']['arm_gpu_cache_smoke']['host_elf_machine']==183
+npu_variant=maker['benchmark_variants']['npu_l0_tcm_smoke']
+assert npu_variant['passed'] and npu_variant['wave_passed'] and npu_variant['output']==42
+for field,value in dict(fetch_l0_enabled=True,fetch_l0_kib=4,itcm_kib=512,dtcm_kib=512,
+                        itcm_latency_cycles=2,dtcm_latency_cycles=3).items():
+    assert npu_variant['npu_model'][field]==npu_variant['configuration'][field]==value
 test_path=here/maker['runs'][0]['path']
 regression=json.loads(test_path.read_text())
 assert regression['passed'] is True and regression['command']=='test'
@@ -128,20 +145,20 @@ verification={'passed':True,'image':image,'platform':'linux/amd64',
               'regressions':embedded,'execution':execution,'vortex_simt':vortex_simt,
               'coralnpu_axi_burst':coral_burst,
               'benchmark_variants':maker['benchmark_variants'],
-              'coralnpu_rtl':rtl,'maker_evidence':str(test_path),
+              'coralnpu_rtl':rtl,'maker_evidence':str(test_path.relative_to(here)),
               'customer_first_use':{'automatic_import':True,
                   'image_tag_absent_before_launch':True,'cases':acceptance['cases'],
-                  'maker_evidence':str(summaries[0])}}
+                  'maker_evidence':str(summaries[0].relative_to(validation))}}
 (dest/'VALIDATION.json').write_text(json.dumps(verification,ensure_ascii=False,indent=2)+'\n')
 (dest/'ACCEPTANCE.json').write_text(json.dumps(acceptance,ensure_ascii=False,indent=2)+'\n')
 report={'passed':True,'created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'image':image,'platform':'linux/amd64','network':'none','pull':'never',
         'source_versions':versions,
-        'image_bytes':json.loads(subprocess.check_output(['docker','image','inspect',image],text=True))[0]['Size'],
+        'image_bytes':int(subprocess.check_output(['docker','image','inspect','--format','{{.Size}}',image],text=True)),
         'files':[{'name':p.name,'bytes':p.stat().st_size} for p in sorted(dest.iterdir()) if p.is_file() and p.name!='DELIVERY.json'],
         'actual_import_result':(validation/'load.log').read_text().strip(),
         'acceptance_summary':'ACCEPTANCE.json',
-        'maker_evidence':str(summaries[0]),
+        'maker_evidence':str(summaries[0].relative_to(validation)),
         'cases':acceptance['cases']}
 (dest/'DELIVERY.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
 (validation/'delivery.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
