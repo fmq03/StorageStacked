@@ -4,6 +4,8 @@
 
 # UCIe 双向高速互联仿真模型（SystemC）
 
+本目录为默认存储链路的 UCIe 模型。12 月 10 日 RTL 联调使用[交付版 v1.2 及其独立测试](variants/rtl_delivery/README.md)。
+
 本模型对应项目研究成果 3，使用 SystemC 建模 UCIe D2D Adapter、事务级 FDI、双向业务链路和行为级 PHY。它支持 24 GT/s 及以上速率、Standard 256B/Compact 68B Flit、PAM4/NRZ、串并转换、CRC、ACK/NAK、重传，以及 AWGN、ISI、jitter、lane skew 和 CDR 抽象。
 
 需求追踪、公式、验证方法和可信范围详见 [`MODELING_AND_VERIFICATION.md`](docs/MODELING_AND_VERIFICATION.md)，源码分工见 [`src/README.md`](src/README.md)。

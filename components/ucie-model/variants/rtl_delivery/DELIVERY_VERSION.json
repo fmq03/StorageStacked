@@ -1,0 +1,11 @@
+{
+  "delivery_version": "UCIe-LLM-20261107-v1.2",
+  "document_date": "2026-11-07",
+  "base_archive": "axi2flit_delivery.tar.gz",
+  "base_archive_bytes": 3003436,
+  "canonical_root": "axi2flit/reference/ucie-model",
+  "local_source_base_commit": "58a44f3",
+  "scope": "archive UCIe/AoU baseline plus standalone regressions, serialization/replay fixes, LLM-shaped FDI benchmark and design report",
+  "modification_scope": "axi2flit/reference/ucie-model/ only",
+  "external_package_files": "byte-identical to the original 3003436-byte delivery archive; protocol headers and adapter reused at original paths"
+}
