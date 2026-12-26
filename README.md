@@ -1,18 +1,44 @@
 # StorageStacked
 
-StorageStacked 提供可独立运行的 AXI256 → AXI2Flit → UCIe → 在线内存模型链路，并接入 Vortex/gem5 与 CoralNPU 原生 RTL 模型。
+StorageStacked 已打通**无需 gem5 的 RTL → HIF → HBM4 仿真链路**。独立 AXI 应用、Vortex/gem5 和 CoralNPU 仍沿用原默认链路。
 
 ```text
-独立 AXI 驱动 ───────────────────────────┐
-gem5/Vortex → TLM/AXI 适配器 ────────────┼→ AXI2Flit → UCIe → MemSimBackend → mem_sim
-CoralNPU RTL → 原生请求/AXI 适配器 ──────┘                        响应沿原路返回
+新增联调   AXI256 → AXI2Flit RTL → UCIe v1.2 → Flit2HIF RTL → hif2mc → mem_sim
+默认链路   AXI256 → AXI2Flit SystemC → 原 UCIe → AouTarget → MemSimBackend → mem_sim
 ```
 
-按用途选择入口、区分组件自测与联合调试，先看[运行与调试地图](docs/run-map.md)。
+## 与原 main 的区别
 
-目录所有权与依赖规则统一见 [layout.md](docs/layout.md)。共享存储系统由根 `integration/` 拥有，三个运行工程直接使用它。
+本次合入 [`integrate/gmx-main`](docs/gmx-integration.md) 的存储更新，并从 `axi2flit_delivery_20261210.tar.gz` 引入两端 RTL、配套 UCIe 与测试。
+
+| 范围 | 合并前的 `main`（`617d637f`） | 当前 `main` |
+|---|---|---|
+| AXI2Flit 与 UCIe | SystemC 版 AXI2Flit 和原 UCIe | 保留原版，新增 [AXI2Flit 和 Flit2HIF RTL](components/axi2flit/rtl/README.md) 及[配套 UCIe v1.2](components/ucie-model/variants/rtl_delivery/README.md) |
+| HIF 接入 | 未接入 HIF | 合入 GMX 的 [hif2mc](integration/tests/hif_memsim/README.md)，已从 Flit2HIF 接通 `mem_sim` |
+| 内存后端 | `mem_sim` 已有 MC 和行为级 PHY | 新增自动自刷新与唤醒、自刷新能耗和写延迟统计。DFI 仍为行为级，未实现完整引脚接口 |
+| GMX Bridge | 无此模块 | 保留 AoU 直连 MC 的代码和[独立联仿](integration/tests/bridge_chain/README.md)，HIF 链路不使用它 |
+| 共享存储代码 | 位于 `axi_StorageStacked/` | 移至根目录 [integration/](integration/README.md)，三个运行入口共用 |
+
+**本次未合入**
+
+- `v2` 的目录重构和阶段二分支 `codex/project-update-20261223` 的更新。
+- 交付包中的历史结果、LLM 基准和独立分发脚本。
+
+## 无 gem5 的 RTL 链路
+
+按[开发约定](docs/development.md)准备工具链后，在仓库根目录执行。两项联调需单独运行，`./accept.sh` 不覆盖它们。
+
+```bash
+bash integration/run.sh rtl memsim  # hif2mc + mem_sim（单通道 HBM4）
+bash integration/run.sh rtl fl      # 交付包的 HIF 控制器行为模型
+```
+
+HBM4 联调的 16 个场景均无数据错误。满载混合读写时仍观察到读响应长时间等待，详见[组件自测与联调记录](integration/tests/rtl_delivery/README.md)。
 
 ## 模块
+
+<details>
+<summary>展开查看模块职责、文档与测试入口</summary>
 
 | 模块 | 职责 | 文档 | 测试入口 |
 |---|---|---|---|
@@ -29,11 +55,7 @@ CoralNPU RTL → 原生请求/AXI 适配器 ──────┘               
 
 负责人以各模块 README 和维护者确认为准。
 
-[Bridge 独立联仿](integration/tests/bridge_chain/README.md)与 [HIF→mem_sim 集成](integration/tests/hif_memsim/README.md)使用单独入口；现有处理器运行链路尚未切换到这两个候选模块。分支处理范围见 [gmx 整合说明](docs/gmx-integration.md)。
-
-## 无 gem5 的 RTL 链路
-
-[交付版 RTL 联调](integration/tests/rtl_delivery/README.md)使用 AXI 激励 → axi2flit_soc → UCIe v1.2 → flit2hif_target → hif2mc → mem_sim。准备好下方工具链后，在仓库根目录执行 `bash integration/run.sh rtl memsim`。用 `bash integration/run.sh rtl fl` 可将末端替换成交付包的 HIF 行为模型。
+</details>
 
 ## 原生开发
 
@@ -60,6 +82,7 @@ CoralNPU RTL → 原生请求/AXI 适配器 ──────┘               
 
 ## 文档与交付
 
+- [运行与调试地图](docs/run-map.md)、[目录归属](docs/layout.md)。
 - [文档导航](docs/README.md)、[架构](docs/architecture.md)、[接口](docs/interfaces.md)、[开发约定](docs/development.md)。
 - Docker 用于交付，使用方式见 [交付说明](delivery/README.md)。克隆后的交付包装入口位于 `delivery/clone/`，下载与结果仍位于仓库根的 `downloads/` 和 `results/`。
 - 各组件历史导入保留在 `archive/*/before-monorepo` 分支；历史交付记录位于 `delivery/records/`。
