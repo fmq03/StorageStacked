@@ -212,6 +212,7 @@ static void reset_and_backpressure(Harness& h) {
 }
 
 int sc_main(int argc, char** argv) {
+    sc_core::sc_set_time_resolution(1, sc_core::SC_FS);
     const std::string mode = argc > 1 ? argv[1] : "normal";
     const unsigned rp = argc > 2 ? unsigned(std::stoul(argv[2])) : 1;
     sc_report_handler::set_actions(SC_FATAL, SC_THROW);

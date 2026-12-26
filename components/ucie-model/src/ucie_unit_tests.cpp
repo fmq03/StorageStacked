@@ -47,6 +47,7 @@ PhyResult make_phy_result(std::uint64_t errors, std::uint64_t total = 100U) {
 }  // namespace
 
 int sc_main(int, char**) {
+    sc_core::sc_set_time_resolution(1, sc_core::SC_FS);
     const std::string canonical = "123456789";
     check(crc16_ccitt(reinterpret_cast<const std::uint8_t*>(canonical.data()),
                       canonical.size()) == 0x29B1U,

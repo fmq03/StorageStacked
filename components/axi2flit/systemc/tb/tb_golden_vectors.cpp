@@ -346,6 +346,7 @@ static void test_reserved_zero() {
 }
 
 int sc_main(int, char*[]) {
+    sc_core::sc_set_time_resolution(1, sc_core::SC_FS);
     sc_report_handler::set_actions(SC_WARNING, SC_DO_NOTHING);
 
     std::printf("================ 消息格式黄金向量对拍 ================\n");

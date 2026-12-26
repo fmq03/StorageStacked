@@ -200,6 +200,7 @@ static void axi_negative() {
 }
 
 int sc_main(int, char**) {
+    sc_core::sc_set_time_resolution(1, sc_core::SC_FS);
     // 实例化存储请求和响应 FIFO，检查公共事务类型的读写。
     sc_fifo<SimpleMemRequest> requests("memory_requests", 1);
     sc_fifo<SimpleMemResponse> responses("memory_responses", 1);

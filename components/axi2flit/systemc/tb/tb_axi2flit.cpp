@@ -535,6 +535,7 @@ SC_MODULE(BridgeTb) {
 };
 
 int sc_main(int, char**) {
+    sc_core::sc_set_time_resolution(1, sc_core::SC_FS);
     sc_clock clk("clk", CLK_PERIOD_NS, SC_NS);
     sc_signal<bool> rst_n("rst_n");
 
@@ -574,7 +575,7 @@ int sc_main(int, char**) {
     tb.dut_ptr = &dut;      // 供 TC9 读取 DUT 的顺序违例计数
 
     sc_trace_file* tf = sc_create_vcd_trace_file("sim/waveform");
-    tf->set_time_unit(1, SC_NS);
+    tf->set_time_unit(1, SC_FS);
     sc_trace(tf, clk, "clk"); sc_trace(tf, rst_n, "rst_n");
     sc_trace(tf, aw_valid, "axi.aw_valid"); sc_trace(tf, aw_ready, "axi.aw_ready");
     sc_trace(tf, w_valid, "axi.w_valid"); sc_trace(tf, w_ready, "axi.w_ready");

@@ -822,6 +822,7 @@ SC_MODULE(PerfTb) {
 };
 
 int sc_main(int, char**) {
+    sc_core::sc_set_time_resolution(1, sc_core::SC_FS);
     g_aou_verbose = false;   // 性能仿真跑几千拍，逐条打印会淹没输出且严重拖慢
 
     sc_clock clk("clk", CLK_PERIOD_NS, SC_NS);
