@@ -48,6 +48,7 @@ integration/
 │   ├── support/             可复用激励、参考端、记分板和 socket 设施
 │   ├── checkers/            业务检查器的错误注入测试
 │   ├── protocol_link/       AXI2Flit/UCIe 与参考内存
+│   ├── rtl_delivery/        交付版两端 RTL、UCIe 和 HIF 控制器或真实内存
 │   ├── bridge_memsim/       RTL Bridge 与真实内存
 │   ├── hif_memsim/          HIF 与真实内存及小型 SV 主机
 │   └── bridge_chain/        C++/RTL 存储链对拍和 socket 场景
@@ -81,6 +82,7 @@ gem5 的 EXTRAS 用 `integration/scons/`，与 Vortex 自己的 `integration/` �
 |---|---|---|
 | 单组件测试 | 对应组件自身入口 | 独立模型的契约和内部行为 |
 | 协议链路 | `integration/run.sh protocol` | 参考内存参与的跨模型传输 |
+| 交付 RTL 联调 | `integration/run.sh rtl fl` 或 `rtl memsim` | 双端 RTL 与配套 UCIe，分别接 HIF 行为模型或真实内存 |
 | Bridge 联调 | `integration/run.sh bridge <目标>` | 由目标显式选择 RTL、本地内存、完整对拍或 socket |
 | HIF 联调 | `integration/run.sh hif test` | HIF 与真实 mem_sim；RTL 主机示例按开关选择 |
 | 检查器负向测试 | `integration/run.sh checkers <完整结果>` | 修改证据后检查器必须拒绝 |

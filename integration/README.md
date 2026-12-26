@@ -22,6 +22,8 @@ bash integration/run.sh systemc-prefix
 
 ## 联调入口
 
+[交付的 AXI2Flit 和 Flit2HIF RTL](tests/rtl_delivery/README.md)复用 HIF 适配器，用 `bash integration/run.sh rtl memsim` 验证真实内存路径，用 `bash integration/run.sh rtl fl` 验证配套 HIF 行为模型。
+
 ```bash
 # 参考内存协议联调，覆盖多位宽、资源平面、反压和错误记分板
 bash integration/run.sh protocol preflight

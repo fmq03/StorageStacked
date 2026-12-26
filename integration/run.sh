@@ -21,6 +21,23 @@ case "$action" in
         [[ $# -gt 0 ]] || set -- preflight
         exec make -C "$root/tests/protocol_link" CXX="$CXX" SYSTEMC_HOME="$systemc" \
             SYSTEMC_CXX_STANDARD="${SYSTEMC_CXX_STANDARD:-${STORAGE_CXX_STANDARD:-17}}" "$@" ;;
+    rtl)
+        source "$repo/common/toolchain/env.sh"
+        for target in "$@"; do
+            case "$target" in
+                *=*|-*|help|lint|sv-verilator|sv-vcs|sv-verdi|fifo|fifo-all|memsim) continue ;;
+            esac
+            SYSTEMC_HOME=$(bash "$repo/common/toolchain/systemc-prefix.sh")
+            export SYSTEMC_HOME SYSTEMC_CXX_STANDARD=${SYSTEMC_CXX_STANDARD:-${STORAGE_CXX_STANDARD:-17}}
+            break
+        done
+        if [[ $# -gt 0 && $1 != help && -z ${RESULTS_DIR:-} && " $* " != *" RESULTS_DIR="* ]]; then
+            mkdir -p "$repo/results"
+            RESULTS_DIR=$(mktemp -d "$repo/results/rtl-$(date +%Y%m%d-%H%M%S)-XXXXXX")
+            export RESULTS_DIR
+            echo "RTL results: $RESULTS_DIR"
+        fi
+        exec make -C "$root/tests/rtl_delivery" CXX="$CXX" JOBS="${BUILD_JOBS:-4}" "$@" ;;
     bridge) exec bash "$root/tests/bridge_chain/run.sh" "$@" ;;
     hif) exec bash "$root/tests/hif_memsim/run.sh" "$@" ;;
     checkers)
@@ -29,6 +46,6 @@ case "$action" in
         export PYTHONPATH="$("$SS_PYTHON" "$root/python/storage_manifest.py" --pythonpath)${PYTHONPATH:+:$PYTHONPATH}"
         for check in "$root"/tests/checkers/*_negative.py; do "$SS_PYTHON" "$check" "$1"; done ;;
     help|--help|-h)
-        echo 'Usage: integration/run.sh {build|systemc-prefix|protocol [make-target]|bridge [make-target]|hif [action]|checkers <result>}' ;;
+        echo 'Usage: integration/run.sh {build|systemc-prefix|protocol [make-target]|rtl [make-target]|bridge [make-target]|hif [action]|checkers <result>}' ;;
     *) echo "Unknown integration action: $action" >&2; exit 2 ;;
 esac

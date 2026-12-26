@@ -1,6 +1,6 @@
 # gmx 整合范围
 
-本分支从 gmx `4a29dffa` 创建，合入 main `617d637f` 的目录、工具链和公共运行入口。原 gmx 提交保留在分支历史中；本分支尚未合回 main。
+`integrate/gmx-main` 从 gmx `4a29dffa` 创建，合入 main `617d637f` 的目录、工具链和公共运行入口。2026-12-27，main 快进到 `76e81692`，保留原 gmx 历史。之后引入的 [12 月 10 日 RTL 联调](../integration/tests/rtl_delivery/README.md)使用独立的 Flit2HIF 端点。
 
 ## 冲突处理
 

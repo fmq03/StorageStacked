@@ -1,0 +1,24 @@
+[timestart] 0
+@28
+tb_top.clk
+tb_top.rst_n
+tb_top.inject_bad_ph
+tb_top.soc_error
+@22
+tb_top.soc_error_code[5:0]
+@28
+tb_top.s_axi_rvalid
+tb_top.s_axi_rready
+tb_top.s_axi_rlast
+@22
+tb_top.s_axi_rid[9:0]
+tb_top.s_axi_rdata[255:0]
+tb_top.s_axi_rresp[1:0]
+tb_top.s_axi_ruser[15:0]
+@28
+tb_top.s_axi_bvalid
+tb_top.s_axi_bready
+@22
+tb_top.s_axi_bid[9:0]
+tb_top.s_axi_bresp[1:0]
+tb_top.s_axi_buser[15:0]

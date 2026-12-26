@@ -1,6 +1,6 @@
 # 运行与调试地图
 
-按当前整合分支源码核对，2026-11-04。先按“激励从哪里来、请求经过哪些模块、最终检查什么”选择入口，再看具体目录。下列箭头表示请求方向；读数据、状态和完成响应沿反向路径返回。
+先按“激励从哪里来、请求经过哪些模块、最终检查什么”选择入口，再看具体目录。下列箭头表示请求方向；读数据、状态和完成响应沿反向路径返回。
 
 ## 先选用途
 
@@ -10,6 +10,7 @@
 | 跑 CPU/GPU 用户程序 | Vortex 的 `user/run.sh` |
 | 跑 NPU 用户程序 | CoralNPU 的 `user/run.sh` |
 | 查 AXI 编解码、credit、UCIe 传输 | 组件自测或简化内存的协议链路测试 |
+| 查交付版 AXI2Flit、Flit2HIF 和真实内存 | [单端自测](../components/axi2flit/rtl/README.md)或 [`bash integration/run.sh rtl memsim`](../integration/tests/rtl_delivery/README.md) |
 | 查 Bridge RTL 是否正确 | 从 `rtl-test` 到 `rtl-memsim-test`，再到 `rtl-full-link` |
 | 查 HIF 接口与内存连接 | HIF 组件测试或 `integration/run.sh hif test` |
 

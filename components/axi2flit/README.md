@@ -2,6 +2,8 @@
 
 本组件实现 AXI 与 AoU/Flit 的编解码、分帧、credit 与反压。公共帧和事务契约由 [common/interfaces](../../common/interfaces/) 拥有；UCIe 连接、存储响应端与跨组件测试由 [共享集成工程](../../integration/README.md) 拥有。目录归属见 [规则](../../docs/layout.md)。
 
+[12 月 10 日交付的 RTL](rtl/README.md)提供独立的 `rtl-axi2flit` 和 `rtl-flit2hif` 测试。配套的 [无 gem5 联调](../../integration/tests/rtl_delivery/README.md)可接入真实 HBM4。以下说明适用于原 SystemC 组件。
+
 ## 能力与边界
 
 - AXI 五通道，64 位字节地址、10 位 ID、16 位 USER，数据宽度 256/512/1024 位。

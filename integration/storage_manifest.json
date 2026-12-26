@@ -28,6 +28,8 @@
   "memsim_source": "../components/mem_sim",
   "axi2flit_source": "../components/axi2flit",
   "ucie_source": "../components/ucie-model",
+  "aou_adapter": "src/adapters/aou_ucie",
+  "rtl_ucie_source": "../components/ucie-model/variants/rtl_delivery",
   "bridge_source": "../components/bridge",
   "hif2mc_source": "../components/hif2mc",
   "protocol_include": "../common/interfaces",
@@ -45,5 +47,6 @@
   "hif_adapter": "src/adapters/hif_memsim",
   "test_support": "tests/support",
   "result_policy": "config/result_policy.json",
+  "systemc_provider": "../common/cmake/systemc.cmake",
   "systemc_source": "../common/third_party/systemc"
 }

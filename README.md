@@ -18,6 +18,7 @@ CoralNPU RTL → 原生请求/AXI 适配器 ──────┘               
 |---|---|---|---|
 | mem_sim | 在线内存与 DRAM/DFI 模型 | [说明](components/mem_sim/README.md) | CTest / `make test` |
 | AXI2Flit | AXI 与 AoU/Flit 转换 | [说明](components/axi2flit/README.md) | `make preflight` |
+| AXI2Flit / Flit2HIF RTL | 12 月 10 日交付的两个独立端点 | [RTL 自测](components/axi2flit/rtl/README.md) | `make -C components/axi2flit rtl-axi2flit rtl-flit2hif` |
 | UCIe | 双向链路、重试与 PHY 行为模型 | [说明](components/ucie-model/README.md) | `make validate` |
 | Bridge RTL | AoU FDI 与 MC 请求/响应转换 | [说明](components/bridge/README.md) | `make rtl-test` |
 | HIF 适配器 | 按周期 HIF 行为与抽象后端接口 | [说明](components/hif2mc/README.md) | CTest |
@@ -29,6 +30,10 @@ CoralNPU RTL → 原生请求/AXI 适配器 ──────┘               
 负责人以各模块 README 和维护者确认为准。
 
 [Bridge 独立联仿](integration/tests/bridge_chain/README.md)与 [HIF→mem_sim 集成](integration/tests/hif_memsim/README.md)使用单独入口；现有处理器运行链路尚未切换到这两个候选模块。分支处理范围见 [gmx 整合说明](docs/gmx-integration.md)。
+
+## 无 gem5 的 RTL 链路
+
+[交付版 RTL 联调](integration/tests/rtl_delivery/README.md)使用 AXI 激励 → axi2flit_soc → UCIe v1.2 → flit2hif_target → hif2mc → mem_sim。准备好下方工具链后，在仓库根目录执行 `bash integration/run.sh rtl memsim`。用 `bash integration/run.sh rtl fl` 可将末端替换成交付包的 HIF 行为模型。
 
 ## 原生开发
 
